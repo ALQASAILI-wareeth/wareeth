@@ -2596,7 +2596,7 @@ const state={txs:[],stack:[{v:'home'}],form:null};
 const LS='wareeth-v2';
 let assetsApi=null,downloadsApi={save:async({filename,data})=>{const b=new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};
 const HAS_CLAUDE=false;
-const APP_VER='13.10';
+const APP_VER='13.11';
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ===== الاتصال بالخادم (Google Apps Script) ===== */
 const AUTH='wareeth-auth';
@@ -6708,7 +6708,9 @@ I.cert='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
    شهادة الدخل السنوي — باسم شركة إيفرستون لإدارة العقارات والصيانة
    المستخدم يعبّي الطلب ← يرسله للاعتماد ← المدير يعتمد بالختم والتوقيع ← تنزل الشهادة PDF
    ===================================================================== */
-const CO_AR='شركة إيفرستون لإدارة العقارات والصيانة',CO_EN='EVERSTONE PROPERTY MANAGEMENT & MAINTENANCE';
+const CO_AR='مؤسسة ايفر ستون للعقارات والصيانة',CO_EN='EVER STONE MANAGEMENT & MAINTENANCE';
+// ترويسة المؤسسة المعتمدة (من ورقها الرسمي)
+const LH={ar:'ايفر ستون للعقارات والصيانة',en:'EVER STONE MANAGEMENT & MAINTENANCE',lic:'CN-6306114',phone:'+971 56 859 9446',email:'info@everstone.co.ae',web:'www.everstone.co.ae',rep:'سعيد مبارك علي القصيلي المنصوري'};
 const CERT_AUTHS=['بلدية مدينة أبوظبي','بلدية منطقة الظفرة','بلدية مدينة العين'];
 const HEIR_F=new Set(['may','bakheeta','hamda','shamma','madhheya','noura']);   // للمخاطبة: السيد / السيدة
 const CERT_ST={pending:'بانتظار الاعتماد',approved:'معتمدة',rejected:'مرفوضة'};
@@ -6765,22 +6767,43 @@ async function certAsset(kind){
   catch(e){CERT_ASSET[kind]=null;}
   return CERT_ASSET[kind];
 }
-function certSeal(c,cx,cy,R,ink){   // ختم دائري (إذا ما فيه صورة ختم مرفوعة)
-  c.save();c.translate(cx,cy);c.rotate(-0.1);c.strokeStyle=ink;c.fillStyle=ink;c.globalAlpha=.88;
-  c.lineWidth=5;c.beginPath();c.arc(0,0,R,0,Math.PI*2);c.stroke();
-  c.lineWidth=1.6;c.beginPath();c.arc(0,0,R-8,0,Math.PI*2);c.stroke();
-  c.lineWidth=2;c.beginPath();c.arc(0,0,R-36,0,Math.PI*2);c.stroke();
-  // اسم الشركة على الحلقة: كلمة كلمة عشان الحروف العربية تبقى متصلة
-  const rad=R-22,size=15;c.font=`700 ${size}px ${PDF_FONT}`;c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
-  const words=['شركة','إيفرستون','لإدارة','العقارات','والصيانة'],gap=size*.5,ws=words.map(w=>c.measureText(w).width+gap),tot=ws.reduce((a,b)=>a+b,0)/rad;
+/* شعار المؤسسة: سقف كحلي على شكل حرف V مقلوب، وتحته مربع ذهبي فيه فتحة */
+function certLogo(c,cx,cy,s,roof,box){
+  c.save();c.translate(cx,cy);c.lineCap='round';c.lineJoin='round';
+  c.strokeStyle=roof;c.lineWidth=s*.16;c.beginPath();c.moveTo(-s*.62,-s*.02);c.lineTo(0,-s*.52);c.lineTo(s*.62,-s*.02);c.stroke();
+  c.fillStyle=box;pdfRR(c,-s*.27,s*.04,s*.54,s*.5,s*.1);c.fill();
+  c.fillStyle='#FFFFFF';pdfRR(c,-s*.17,s*.2,s*.34,s*.1,s*.05);c.fill();
+  c.restore();
+}
+function certSeal(c,cx,cy,R,ink){   // ختم المؤسسة الدائري (إذا ما فيه صورة ختم مرفوعة)
+  c.save();c.translate(cx,cy);c.strokeStyle=ink;c.fillStyle=ink;c.globalAlpha=.9;
+  c.lineWidth=4;c.beginPath();c.arc(0,0,R,0,Math.PI*2);c.stroke();
+  c.lineWidth=1.4;c.beginPath();c.arc(0,0,R-7,0,Math.PI*2);c.stroke();
+  c.lineWidth=1.6;c.beginPath();c.arc(0,0,R*.5,0,Math.PI*2);c.stroke();
+  // الاسم العربي على القوس العلوي (كلمة كلمة حتى تبقى الحروف متصلة)
+  const rad=R-20,size=Math.round(R*.17);c.font=`700 ${size}px ${PDF_FONT}`;c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
+  const words=['ايفر','ستون','للعقارات','والصيانة'],gap=size*.45,ws=words.map(w=>c.measureText(w).width+gap),tot=ws.reduce((a,b)=>a+b,0)/rad;
   let a=-tot/2;[...words].reverse().forEach((w,k)=>{const i=words.length-1-k,ang=a+ws[i]/rad/2;c.save();c.rotate(ang);c.translate(0,-rad);c.fillText(w,0,0);c.restore();a+=ws[i]/rad;});
-  // نجمتين أسفل الحلقة
-  [[Math.PI-.78],[Math.PI+.78]].forEach(([ang])=>{c.save();c.rotate(ang);c.translate(0,-rad);c.font=`700 14px ${PDF_FONT}`;c.fillText('★',0,0);c.restore();});
-  c.save();c.rotate(Math.PI);c.translate(0,-rad);c.rotate(Math.PI);c.font='700 11px Georgia, serif';c.direction='ltr';c.fillText('EVERSTONE',0,0);c.restore();
-  // الوسط
-  c.direction='ltr';c.font='700 46px Georgia, serif';c.fillText('E',0,-14);
-  c.font='700 13px Georgia, serif';c.fillText('EVERSTONE',0,20);c.fillRect(-30,30,60,1.5);
-  c.font='600 9px Arial, sans-serif';c.fillText('Abu Dhabi - UAE',0,40);
+  // الإنجليزي على القوس السفلي (حرف حرف)
+  const en='EVER STONE · ABU DHABI';c.font=`700 ${Math.round(R*.12)}px Arial, sans-serif`;c.direction='ltr';
+  const cw=[...en].map(ch=>c.measureText(ch).width+R*.012),et=cw.reduce((x,y)=>x+y,0)/(rad+2);let b=Math.PI+et/2;
+  [...en].forEach((ch,k)=>{const ang=b-cw[k]/(rad+2)/2;c.save();c.rotate(ang);c.translate(0,-(rad+2));c.rotate(Math.PI);c.fillText(ch,0,0);c.restore();b-=cw[k]/(rad+2);});
+  // الوسط: الشعار والرخصة
+  c.globalAlpha=.9;certLogo(c,0,-R*.08,R*.42,ink,ink);
+  c.font=`700 ${Math.round(R*.09)}px Arial, sans-serif`;c.fillText('CN-6306114',0,R*.3);
+  c.restore();
+}
+/* خلفية الشهادة: ورق بيج بنقش النقود (موجات دقيقة متداخلة + وردات) */
+function certPaper(c,W,PH){
+  c.fillStyle='#F6EEDC';c.fillRect(0,0,W,PH);
+  c.save();c.lineWidth=1;c.strokeStyle='rgba(168,128,58,.16)';
+  for(let i=-2;i<PH/13+2;i++){const y0=i*13,p1=i*.32,p2=-i*.21;c.beginPath();
+    for(let x=-6;x<=W+6;x+=6){const y=y0+9*Math.sin(2*Math.PI*x/180+p1)+4*Math.sin(2*Math.PI*x/77+p2);x===-6?c.moveTo(x,y):c.lineTo(x,y);}c.stroke();}
+  const ros=(cx,cy,R,r,d,al)=>{c.strokeStyle=`rgba(160,120,50,${al})`;c.lineWidth=.9;c.beginPath();const k=(R-r)/r;
+    let den=1;for(;den<60;den++){if(Math.abs(k*den-Math.round(k*den))<1e-6)break;}const T=2*Math.PI*den,n=den*220;
+    for(let j=0;j<=n;j++){const t=T*j/n,x=cx+(R-r)*Math.cos(t)+d*Math.cos(k*t),y=cy+(R-r)*Math.sin(t)-d*Math.sin(k*t);j?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();};
+  ros(W/2,PH*.6,300,90,170,.10);ros(W/2,PH*.6,240,56,120,.09);
+  [[40,40],[W-40,40],[40,PH-40],[W-40,PH-40]].forEach(([x,y])=>{ros(x,y,120,36,72,.14);});
   c.restore();
 }
 function certEmblem(c,cx,cy,r){   // شعار الشركة: قمم جبل داخل دائرة ذهبية
@@ -6805,7 +6828,7 @@ function certCorner(c,x,y,sx,sy,GOLD){
 }
 /* ---------- رسم الشهادة: نفس نموذج شركة إيفرستون (ترويسة، بسملة، مخاطبة، بيان حصص الملاك، جدول، ختم) ---------- */
 const CERT_ORDER=['mohamed','ali','rashed','naser','saeed','eid','noura','shamma','hamda','madhheya','bakheeta','may'];
-const CO_DEF={phone:'050 411 3342، 056 859 9446',email:'everstone.ccc@gmail.com',web:'www.everstone.ae',address:'Abu Dhabi, UAE'};
+const CO_DEF={phone:'+971 56 859 9446',email:'info@everstone.co.ae',web:'www.everstone.co.ae',address:'Abu Dhabi, UAE'};
 function certShares(acct,income){
   const L=CERT_ORDER.map(h=>({h,pct:+ACCTS[acct].shares[h]||0}));const sum=L.reduce((a,x)=>a+x.pct,0)||100;
   L.forEach(x=>x.amt=r2(income*x.pct/sum));
@@ -6839,16 +6862,16 @@ async function certCanvas(cert,scale){
   const NAVY='#1C2A4A',GOLD='#B8913F',TEAL='#2B6A82',TEALH='#1F5E76',INK='#1E1E1E',MUTED='#6B7286',AR=`"IBM Plex Sans Arabic", Tahoma, Arial, sans-serif`;
   const T=(s,x,y,o={})=>{c.font=o.font||`${o.w||400} ${o.size||22}px ${AR}`;c.fillStyle=o.color||INK;c.textBaseline='middle';s=String(s??'');
     c.direction=o.ltr?'ltr':'rtl';c.textAlign=o.align||'right';c.fillText(o.max?pdfFit(c,s,o.max):s,x,y);return c.measureText(s).width;};
-  c.fillStyle='#FFFFFF';c.fillRect(0,0,W,PH);
-  certWatermark(c,W/2+40,PH*.66);
+  certPaper(c,W,PH);
   // الإطار
   c.strokeStyle=NAVY;c.lineWidth=2.2;c.strokeRect(36,36,W-72,PH-72);
-  // الترويسة: يسار بالإنجليزي والعربي، يمين وسائل التواصل
-  T('EVERSTONE',104,76,{font:'700 32px Georgia, "Times New Roman", serif',color:NAVY,align:'left',ltr:true});
-  const w2=T('PROPERTY MANAGEMENT & MAINTENANCE',104,118,{font:'700 29px Arial, Helvetica, sans-serif',color:GOLD,align:'left',ltr:true});
-  T('إيفرستون لإدارة العقارات والصيانة',104+w2,160,{size:27,w:700,color:NAVY});
-  const contacts=String(cfg.phone).split(/[،,]/).map(x=>x.trim()).filter(Boolean).concat([cfg.email,cfg.web,cfg.address].filter(Boolean)).slice(0,6);
-  contacts.forEach((x,i)=>{const yy=84+i*29;c.fillStyle=GOLD;c.beginPath();c.arc(835,yy,7,0,Math.PI*2);c.fill();T(x,852,yy,{font:'400 18px Arial, Helvetica, sans-serif',color:NAVY,align:'left',ltr:true,max:W-900});});
+  // الترويسة (ورق المؤسسة الرسمي): الشعار والاسم يميناً، والرخصة ووسائل التواصل يساراً، وخط كحلي تحتها
+  certLogo(c,W-148,124,68,NAVY,'#B8955A');
+  T(LH.ar,W-202,112,{size:36,w:700,color:NAVY});
+  T(LH.en,W-202,156,{font:'700 17px Arial, Helvetica, sans-serif',color:'#5A6274',ltr:true,align:'right'});
+  [['رخصة',LH.lic],['هاتف',LH.phone],['بريد',LH.email],['موقع',LH.web]].forEach(([k,v],i)=>{const yy=82+i*32;
+    T(k,372,yy,{size:20,w:700,color:'#B08A4A'});T(v,108,yy,{font:'400 19px Arial, Helvetica, sans-serif',color:'#2A3142',align:'left',ltr:true});});
+  c.fillStyle=NAVY;c.fillRect(108,214,W-216,3);
   // البسملة والتاريخ
   T('بسم الله الرحمن الرحيم',W/2,278,{size:20,w:700,align:'center'});
   const dt=new Date(approved&&cert.apAt?cert.apAt:(cert.at||Date.now()));
@@ -6857,7 +6880,7 @@ async function certCanvas(cert,scale){
   T('السادة / '+(d.auth||cert.auth||'')+'.   المحترمين',W-108,380,{size:25});
   T('تحية طيبة وبعد،،،',W-108,414,{size:25});
   // الفقرة (اسم الشركة بالخط العريض)
-  const seg=[['تشهد شركة',0],['إيفرستون لإدارة العقارات والصيانة',1],['بأن '+certPropText(d.acct||cert.acct)+' هي ملك ورثة / مبارك علي محمد القصيلي المنصوري وتدار عن طريق شركة',0],['إيفرستون لإدارة العقارات والصيانة',1]];
+  const seg=[['تشهد مؤسسة',0],[LH.ar,1],['بأن '+certPropText(d.acct||cert.acct)+' هي ملك ورثة / مبارك علي محمد القصيلي المنصوري وتدار عن طريق مؤسسة',0],[LH.ar,1]];
   const words=[];seg.forEach(([t,b])=>t.split(/\s+/).filter(Boolean).forEach(w=>words.push({w,b})));
   const fz=26,maxW=W-216,sp=7;let line=[],lw=0,y=468;const lines=[];
   words.forEach(o=>{c.font=`${o.b?700:400} ${fz}px ${AR}`;o.width=c.measureText(o.w).width;if(lw+o.width>maxW&&line.length){lines.push(line);line=[];lw=0;}line.push(o);lw+=o.width+sp;});
@@ -6876,11 +6899,11 @@ async function certCanvas(cert,scale){
   // الجدول
   const X0=108,TW=W-216,cols=[[TW*.083,'م'],[TW*.385,'اسم المالك'],[TW*.21,'النسبة'],[TW*.322,ytdC?'الحصة':'الحصة السنوية']];
   const xs=[];let xr=X0+TW;cols.forEach(k=>{xs.push([xr-k[0],xr]);xr-=k[0];});
-  const HH=62,RH=40,rows=(d.rows||certShares(d.acct||cert.acct,d.income||0).map(x=>[x.h,x.pct,x.amt]));
+  const HH=60,RH=36,rows=(d.rows||certShares(d.acct||cert.acct,d.income||0).map(x=>[x.h,x.pct,x.amt]));
   c.fillStyle=TEALH;c.fillRect(X0,y,TW,HH);
   cols.forEach((k,i)=>{const [l,r]=xs[i];T(k[1],(l+r)/2,y+HH/2+(i===0?-12:6),{size:16,w:700,color:'#FFFFFF',align:'center'});});
   c.strokeStyle='#8FA2B4';c.lineWidth=1.2;
-  rows.forEach(([h,pct,amt],i)=>{const yy=y+HH+i*RH;c.strokeRect(X0,yy,TW,RH);
+  rows.forEach(([h,pct,amt],i)=>{const yy=y+HH+i*RH;c.fillStyle=i%2?'rgba(255,253,247,.92)':'rgba(250,244,230,.92)';c.fillRect(X0,yy,TW,RH);c.strokeRect(X0,yy,TW,RH);
     T(String(i+1),(xs[0][0]+xs[0][1])/2,yy+RH/2,{font:'400 18px Arial, sans-serif',align:'center',ltr:true});
     T(certName(h),(xs[1][0]+xs[1][1])/2,yy+RH/2,{size:17,w:700,align:'center',max:xs[1][1]-xs[1][0]-16});
     T((+pct).toFixed(2)+'%',(xs[2][0]+xs[2][1])/2,yy+RH/2,{font:'700 18px Arial, sans-serif',align:'center',ltr:true});
@@ -6890,19 +6913,26 @@ async function certCanvas(cert,scale){
   y=tb+40;
   // الملاحظات (يمين) والختم (يسار)
   T('ملاحظة:',W-108,y,{size:17});y+=26;
-  T('وقد اعطيت هذه الشهادة بناء على طلب المالك ودون أدنى مسؤولية على الشركة',W-108,y,{size:17});y+=48;
+  T('وقد اعطيت هذه الشهادة بناء على طلب المالك ودون أدنى مسؤولية على المؤسسة',W-108,y,{size:17});y+=48;
   T('وتفضلوا بقبول فائق الاحترام ،،،،،',W-108,y,{size:17});y+=26;
   T('• تعتبر الشهادة ملغاة في حالة وجود اي شطب او تعديل',W-108,y,{size:17});
-  const sy=Math.min(tb+112,PH-160);
+  // المؤسسة المفوَّض إليها: الاسم والممثل، ثم الختم والتوقيع (عند الاعتماد)
+  const bx=300,by=Math.min(tb+34,PH-330);
+  T('المؤسسة (المفوَّض إليها)',488,by,{size:17,w:700,color:'#B08A4A'});
+  c.fillStyle='#CDB68A';c.fillRect(112,by+20,376,1.2);
+  T(CO_AR,488,by+50,{size:22,w:700,color:'#111827',max:376});
+  T('يمثلها: '+(cfg.signer||LH.rep),488,by+84,{size:18,color:'#4B5263',max:376});
+  const sy=by+174;
   if(approved){
     const stamp=await certAsset('stamp'),sign=await certAsset('sign');
-    if(stamp){const k=Math.min(230/stamp.width,210/stamp.height);c.drawImage(stamp,300-stamp.width*k/2,sy-stamp.height*k/2,stamp.width*k,stamp.height*k);}
-    else certSeal(c,300,sy,100,'#1F5DB8');
-    if(sign){const k=Math.min(200/sign.width,70/sign.height);c.drawImage(sign,560-sign.width*k/2,sy-10-sign.height*k/2,sign.width*k,sign.height*k);
-      if(cfg.signer)T(cfg.signer,560,sy+42,{size:16,color:MUTED,align:'center',max:220});}
+    if(stamp){const k=Math.min(156/stamp.width,156/stamp.height);c.drawImage(stamp,bx-stamp.width*k/2,sy-stamp.height*k/2,stamp.width*k,stamp.height*k);}
+    else certSeal(c,bx,sy,72,'#3F5FAE');
+    if(sign){const k=Math.min(170/sign.width,64/sign.height);c.drawImage(sign,bx+70-sign.width*k/2,sy+30-sign.height*k/2,sign.width*k,sign.height*k);}
   }
+  c.fillStyle='#6B7286';c.fillRect(140,sy+84,320,1.4);
+  T('التوقيع والختم',bx,sy+104,{size:17,color:'#4B5263',align:'center'});
   // المرجع والتحقق (صغير أسفل الإطار)
-  if(cert.ref)T('الرقم المرجعي: '+cert.ref+(approved?' · معتمدة إلكترونياً':''),W/2,PH-56,{size:14,color:MUTED,align:'center'});
+  if(cert.ref)T('الرقم المرجعي: '+cert.ref+(approved?' · معتمدة إلكترونياً':''),W-108,PH-56,{size:14,color:MUTED});
   if(!approved){c.save();c.translate(W/2,PH/2);c.rotate(-Math.PI/7);c.globalAlpha=.1;T(cert.status==='rejected'?'مرفوضة':'مسودة — بانتظار الاعتماد',0,0,{size:92,w:700,color:'#A8473A',align:'center'});c.restore();}
   return cv;
 }
