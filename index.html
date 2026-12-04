@@ -2596,7 +2596,7 @@ const state={txs:[],stack:[{v:'home'}],form:null};
 const LS='wareeth-v2';
 let assetsApi=null,downloadsApi={save:async({filename,data})=>{const b=new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};
 const HAS_CLAUDE=false;
-const APP_VER='13.12';
+const APP_VER='13.13';
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ===== الاتصال بالخادم (Google Apps Script) ===== */
 const AUTH='wareeth-auth';
@@ -6795,8 +6795,8 @@ function certSeal(c,cx,cy,R,ink){   // ختم المؤسسة الدائري (إ�
 }
 /* خلفية الشهادة: ورق بيج بنقش النقود (موجات دقيقة متداخلة + وردات) */
 function certPaper(c,W,PH){
-  c.fillStyle='#F6EEDC';c.fillRect(0,0,W,PH);
-  c.save();c.lineWidth=1;c.strokeStyle='rgba(168,128,58,.16)';
+  c.fillStyle='#FBF7EE';c.fillRect(0,0,W,PH);
+  c.save();c.lineWidth=1;c.strokeStyle='rgba(168,128,58,.12)';
   for(let i=-2;i<PH/13+2;i++){const y0=i*13,p1=i*.32,p2=-i*.21;c.beginPath();
     for(let x=-6;x<=W+6;x+=6){const y=y0+9*Math.sin(2*Math.PI*x/180+p1)+4*Math.sin(2*Math.PI*x/77+p2);x===-6?c.moveTo(x,y):c.lineTo(x,y);}c.stroke();}
   const ros=(cx,cy,R,r,d,al)=>{c.strokeStyle=`rgba(160,120,50,${al})`;c.lineWidth=.9;c.beginPath();const k=(R-r)/r;
@@ -6903,7 +6903,7 @@ async function certCanvas(cert,scale){
   c.fillStyle=TEALH;c.fillRect(X0,y,TW,HH);
   cols.forEach((k,i)=>{const [l,r]=xs[i];T(k[1],(l+r)/2,y+HH/2+(i===0?-12:6),{size:16,w:700,color:'#FFFFFF',align:'center'});});
   c.strokeStyle='#8FA2B4';c.lineWidth=1.2;
-  rows.forEach(([h,pct,amt],i)=>{const yy=y+HH+i*RH;c.fillStyle=i%2?'rgba(255,253,247,.92)':'rgba(250,244,230,.92)';c.fillRect(X0,yy,TW,RH);c.strokeRect(X0,yy,TW,RH);
+  rows.forEach(([h,pct,amt],i)=>{const yy=y+HH+i*RH;c.fillStyle=i%2?'rgba(255,254,250,.94)':'rgba(252,248,239,.94)';c.fillRect(X0,yy,TW,RH);c.strokeRect(X0,yy,TW,RH);
     T(String(i+1),(xs[0][0]+xs[0][1])/2,yy+RH/2,{font:'400 18px "Times New Roman", Times, serif',align:'center',ltr:true});
     T(certName(h),(xs[1][0]+xs[1][1])/2,yy+RH/2,{size:17,w:700,align:'center',max:xs[1][1]-xs[1][0]-16});
     T((+pct).toFixed(2)+'%',(xs[2][0]+xs[2][1])/2,yy+RH/2,{font:'700 18px "Times New Roman", Times, serif',align:'center',ltr:true});
