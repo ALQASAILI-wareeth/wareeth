@@ -2596,7 +2596,7 @@ const state={txs:[],stack:[{v:'home'}],form:null};
 const LS='wareeth-v2';
 let assetsApi=null,downloadsApi={save:async({filename,data})=>{const b=new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};
 const HAS_CLAUDE=false;
-const APP_VER='13.11';
+const APP_VER='13.12';
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ===== الاتصال بالخادم (Google Apps Script) ===== */
 const AUTH='wareeth-auth';
@@ -6781,16 +6781,16 @@ function certSeal(c,cx,cy,R,ink){   // ختم المؤسسة الدائري (إ�
   c.lineWidth=1.4;c.beginPath();c.arc(0,0,R-7,0,Math.PI*2);c.stroke();
   c.lineWidth=1.6;c.beginPath();c.arc(0,0,R*.5,0,Math.PI*2);c.stroke();
   // الاسم العربي على القوس العلوي (كلمة كلمة حتى تبقى الحروف متصلة)
-  const rad=R-20,size=Math.round(R*.17);c.font=`700 ${size}px ${PDF_FONT}`;c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
+  const rad=R-20,size=Math.round(R*.17);c.font=`700 ${size}px "Times New Roman", Times, serif`;c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
   const words=['ايفر','ستون','للعقارات','والصيانة'],gap=size*.45,ws=words.map(w=>c.measureText(w).width+gap),tot=ws.reduce((a,b)=>a+b,0)/rad;
   let a=-tot/2;[...words].reverse().forEach((w,k)=>{const i=words.length-1-k,ang=a+ws[i]/rad/2;c.save();c.rotate(ang);c.translate(0,-rad);c.fillText(w,0,0);c.restore();a+=ws[i]/rad;});
   // الإنجليزي على القوس السفلي (حرف حرف)
-  const en='EVER STONE · ABU DHABI';c.font=`700 ${Math.round(R*.12)}px Arial, sans-serif`;c.direction='ltr';
+  const en='EVER STONE · ABU DHABI';c.font=`700 ${Math.round(R*.12)}px "Times New Roman", Times, serif`;c.direction='ltr';
   const cw=[...en].map(ch=>c.measureText(ch).width+R*.012),et=cw.reduce((x,y)=>x+y,0)/(rad+2);let b=Math.PI+et/2;
   [...en].forEach((ch,k)=>{const ang=b-cw[k]/(rad+2)/2;c.save();c.rotate(ang);c.translate(0,-(rad+2));c.rotate(Math.PI);c.fillText(ch,0,0);c.restore();b-=cw[k]/(rad+2);});
   // الوسط: الشعار والرخصة
   c.globalAlpha=.9;certLogo(c,0,-R*.08,R*.42,ink,ink);
-  c.font=`700 ${Math.round(R*.09)}px Arial, sans-serif`;c.fillText('CN-6306114',0,R*.3);
+  c.font=`700 ${Math.round(R*.09)}px "Times New Roman", Times, serif`;c.fillText('CN-6306114',0,R*.3);
   c.restore();
 }
 /* خلفية الشهادة: ورق بيج بنقش النقود (موجات دقيقة متداخلة + وردات) */
@@ -6859,7 +6859,7 @@ async function certCanvas(cert,scale){
   if(!cfg.phone)cfg.phone=CO_DEF.phone;if(!cfg.email)cfg.email=CO_DEF.email;if(!cfg.web)cfg.web=CO_DEF.web;if(!cfg.address)cfg.address=CO_DEF.address;
   const cv=document.createElement('canvas');cv.width=Math.round(W*scale);cv.height=Math.round(PH*scale);
   const c=cv.getContext('2d');c.setTransform(scale,0,0,scale,0,0);c.imageSmoothingQuality='high';
-  const NAVY='#1C2A4A',GOLD='#B8913F',TEAL='#2B6A82',TEALH='#1F5E76',INK='#1E1E1E',MUTED='#6B7286',AR=`"IBM Plex Sans Arabic", Tahoma, Arial, sans-serif`;
+  const NAVY='#1C2A4A',GOLD='#B8913F',TEAL='#2B6A82',TEALH='#1F5E76',INK='#1E1E1E',MUTED='#6B7286',AR=`"Times New Roman", Times, "Arial", serif`;
   const T=(s,x,y,o={})=>{c.font=o.font||`${o.w||400} ${o.size||22}px ${AR}`;c.fillStyle=o.color||INK;c.textBaseline='middle';s=String(s??'');
     c.direction=o.ltr?'ltr':'rtl';c.textAlign=o.align||'right';c.fillText(o.max?pdfFit(c,s,o.max):s,x,y);return c.measureText(s).width;};
   certPaper(c,W,PH);
@@ -6868,9 +6868,9 @@ async function certCanvas(cert,scale){
   // الترويسة (ورق المؤسسة الرسمي): الشعار والاسم يميناً، والرخصة ووسائل التواصل يساراً، وخط كحلي تحتها
   certLogo(c,W-148,124,68,NAVY,'#B8955A');
   T(LH.ar,W-202,112,{size:36,w:700,color:NAVY});
-  T(LH.en,W-202,156,{font:'700 17px Arial, Helvetica, sans-serif',color:'#5A6274',ltr:true,align:'right'});
+  T(LH.en,W-202,156,{font:'700 17px "Times New Roman", Times, serif',color:'#5A6274',ltr:true,align:'right'});
   [['رخصة',LH.lic],['هاتف',LH.phone],['بريد',LH.email],['موقع',LH.web]].forEach(([k,v],i)=>{const yy=82+i*32;
-    T(k,372,yy,{size:20,w:700,color:'#B08A4A'});T(v,108,yy,{font:'400 19px Arial, Helvetica, sans-serif',color:'#2A3142',align:'left',ltr:true});});
+    T(k,372,yy,{size:20,w:700,color:'#B08A4A'});T(v,108,yy,{font:'400 19px "Times New Roman", Times, serif',color:'#2A3142',align:'left',ltr:true});});
   c.fillStyle=NAVY;c.fillRect(108,214,W-216,3);
   // البسملة والتاريخ
   T('بسم الله الرحمن الرحيم',W/2,278,{size:20,w:700,align:'center'});
@@ -6904,10 +6904,10 @@ async function certCanvas(cert,scale){
   cols.forEach((k,i)=>{const [l,r]=xs[i];T(k[1],(l+r)/2,y+HH/2+(i===0?-12:6),{size:16,w:700,color:'#FFFFFF',align:'center'});});
   c.strokeStyle='#8FA2B4';c.lineWidth=1.2;
   rows.forEach(([h,pct,amt],i)=>{const yy=y+HH+i*RH;c.fillStyle=i%2?'rgba(255,253,247,.92)':'rgba(250,244,230,.92)';c.fillRect(X0,yy,TW,RH);c.strokeRect(X0,yy,TW,RH);
-    T(String(i+1),(xs[0][0]+xs[0][1])/2,yy+RH/2,{font:'400 18px Arial, sans-serif',align:'center',ltr:true});
+    T(String(i+1),(xs[0][0]+xs[0][1])/2,yy+RH/2,{font:'400 18px "Times New Roman", Times, serif',align:'center',ltr:true});
     T(certName(h),(xs[1][0]+xs[1][1])/2,yy+RH/2,{size:17,w:700,align:'center',max:xs[1][1]-xs[1][0]-16});
-    T((+pct).toFixed(2)+'%',(xs[2][0]+xs[2][1])/2,yy+RH/2,{font:'700 18px Arial, sans-serif',align:'center',ltr:true});
-    T(fmt(amt)+' د.إ',xs[3][0]+24,yy+RH/2,{font:`700 18px Arial, ${AR}`,align:'left',ltr:true});});
+    T((+pct).toFixed(2)+'%',(xs[2][0]+xs[2][1])/2,yy+RH/2,{font:'700 18px "Times New Roman", Times, serif',align:'center',ltr:true});
+    T(fmt(amt)+' د.إ',xs[3][0]+24,yy+RH/2,{font:`700 18px ${AR}`,align:'left',ltr:true});});
   const tb=y+HH+rows.length*RH;c.strokeRect(X0,y,TW,tb-y);
   for(let i=1;i<cols.length;i++){c.beginPath();c.moveTo(xs[i][1],y);c.lineTo(xs[i][1],tb);c.stroke();}
   y=tb+40;
