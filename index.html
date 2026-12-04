@@ -1270,6 +1270,15 @@ header.bar h1{font-weight:700!important;-webkit-font-smoothing:antialiased}
   background:url("guilloche.svg") center/cover no-repeat!important;
   -webkit-mask-image:radial-gradient(ellipse 60% 56% at 50% 46%,rgba(0,0,0,.18) 0%,rgba(0,0,0,.35) 50%,#000 100%);mask-image:radial-gradient(ellipse 60% 56% at 50% 46%,rgba(0,0,0,.18) 0%,rgba(0,0,0,.35) 50%,#000 100%)}
 .home .banner.lux>*{position:relative;z-index:1}
+.herd{background:var(--card);border:1px solid rgba(221,187,114,.45);border-radius:20px;padding:16px;margin:0 0 16px;box-shadow:0 10px 24px rgba(3,8,24,.25)}
+.herd-h{display:flex;align-items:center;gap:12px;margin-bottom:12px}.herd-h>div{flex:1}.herd-h b{display:block;font-size:19px}.herd-h small{color:var(--muted);font-size:13px}
+.herd-ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:30px;background:rgba(240,213,148,.12);border:1px solid rgba(240,213,148,.35)}
+.herd-sum{display:flex;align-items:baseline;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.18);margin-bottom:12px}.herd-sum span{color:var(--muted);font-size:13px}.herd-sum b{font-size:22px;color:#F0D594}.herd-sum>small{margin-inline-start:auto;color:var(--muted);font-size:12px}
+.hrows{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}.hrow{padding:2px 2px}.hrow.me{background:rgba(240,213,148,.08);border-radius:12px;padding:8px}
+.hr-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.hr-n{font-weight:700}.hr-n small{color:#F0D594;font-weight:400}.hr-c{color:var(--muted);font-size:13px}
+.hr-bar{height:8px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px}.hr-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#C9A253,#F0D594)}
+.hr-amt{font-size:12.5px;color:var(--muted);margin-top:5px}.herd-add{width:100%;margin-top:2px}
+.herd-empty{text-align:center;padding:30px 16px}.herd-empty .he-ic{font-size:54px;margin-bottom:8px}.herd-empty b{display:block;font-size:19px;margin-bottom:8px}.herd-empty p{color:var(--muted);line-height:1.8;margin:0 0 18px}
 /* ===== السطوع بدون فلتر: نفس ألوان درجات السطوع لكن بألوان مباشرة بدل فلتر على الصفحة كلها، فيبقى النص حاداً نقياً (مولّد آلياً) ===== */
 :root[data-theme="navy"][data-bright="2"] :where(#app,header.bar,nav.tabs){--navy:#061951;--bg:#2655DA;--bg2:#1A44BA;--card:#152D76;--card2:#1B3789;--line:#3151A6;--ink:#FFFFFF;--muted:#FFFFFF;--btn:#152D76;--btn-ink:#FFFFFF;--lacq:radial-gradient(ellipse 120% 160% at 50% 0%,#2555C3 0%,#0F2E89 52%,#061951 100%);--r6-ink:#0E1A42;--r6-sec:#1F3D92;--r6-secedge:#051647;--r6-well:#0B205F;--vel:linear-gradient(transparent,transparent),linear-gradient(180deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,0) 38%),radial-gradient(120% 95% at 50% 0%,#508CFF 0%,#2855D6 30%,#1334A5 62%,#061962 100%);--vel2:linear-gradient(transparent,transparent),linear-gradient(180deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 40%),radial-gradient(120% 95% at 50% 0%,#3B6CED 0%,#2042B2 34%,#112D8E 66%,#051655 100%);--vel-edge:#000931;--vel-ink:#FFFFFF;--vel-sub:#FFFFFF;--vel-sh:rgba(0,8,43,.42)}
 :root[data-theme="navy"][data-bright="1"] :where(#app,header.bar,nav.tabs){--navy:#081742;--bg:#1A347F;--bg2:#122A73;--card:#152860;--card2:#1A306F;--line:#2D4688;--ink:#FFFFFF;--muted:#EDF8FF;--btn:#152860;--btn-ink:#FFFFFF;--lacq:radial-gradient(ellipse 120% 160% at 50% 0%,#244A9F 0%,#10296F 52%,#081742 100%);--r6-ink:#0E1837;--r6-sec:#1E3577;--r6-secedge:#07143A;--r6-well:#0D1D4D;--vel:linear-gradient(transparent,transparent),linear-gradient(180deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,0) 38%),radial-gradient(120% 95% at 50% 0%,#4977EB 0%,#2649AD 30%,#142D85 62%,#08174F 100%);--vel2:linear-gradient(transparent,transparent),linear-gradient(180deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 40%),radial-gradient(120% 95% at 50% 0%,#375DC1 0%,#1F3A90 34%,#122773 66%,#071445 100%);--vel-edge:#010928;--vel-ink:#FFFFFF;--vel-sub:#DAE7FF;--vel-sh:rgba(0,8,35,.42)}
@@ -1887,6 +1896,20 @@ header.bar h1{font-weight:700!important;-webkit-font-smoothing:antialiased}
 :root[data-bright="1"] :where(#app,header.bar,nav.tabs) .home .banner .iconbtn.bgear svg,:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .home .banner .iconbtn.bref svg{stroke:currentColor;filter:none !important}
 :root[data-bright="1"] :where(#app,header.bar,nav.tabs) .home .banner.lux,:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .home .banner{background:linear-gradient(180deg,#183B91 0%,#10296F 55%,#081742 100%) !important}
 :root[data-bright="1"] :where(#app,header.bar,nav.tabs) .home .banner.lux::before{border-radius:inherit;background:url("guilloche.svg") center/cover no-repeat !important;-webkit-mask-image:radial-gradient(ellipse 60% 56% at 50% 46%,rgba(0,0,0,.18) 0%,rgba(0,0,0,.35) 50%,#000 100%);mask-image:radial-gradient(ellipse 60% 56% at 50% 46%,rgba(0,0,0,.18) 0%,rgba(0,0,0,.35) 50%,#000 100%)}
+:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .herd{background:var(--card);border:1px solid rgba(221,187,114,.45);border-radius:20px;box-shadow:0 10px 24px rgba(0,6,27,.25)}
+:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .herd-h small{color:var(--muted)}
+:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .herd-ic{border-radius:16px;background:rgba(240,213,148,.12);border:1px solid rgba(240,213,148,.35)}
+:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .herd-sum{border-radius:14px;background:rgba(0,0,0,.18)}
+:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .herd-sum span{color:var(--muted)}
+:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .herd-sum b{color:#F0D594}
+:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .herd-sum>small{color:var(--muted)}
+:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .hrow.me{background:rgba(240,213,148,.08);border-radius:12px}
+:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .hr-n small{color:#F0D594}
+:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .hr-c{color:var(--muted)}
+:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .hr-bar{border-radius:6px;background:rgba(255,255,255,.08)}
+:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .hr-bar i{border-radius:6px;background:linear-gradient(90deg,#C9A253,#F0D594)}
+:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .hr-amt{color:var(--muted)}
+:root[data-bright="1"] :where(#app,header.bar,nav.tabs) .herd-empty p{color:var(--muted)}
 :root[data-bright="2"] :where(#app,header.bar,nav.tabs) button,:root[data-bright="2"] :where(#app,header.bar,nav.tabs) input,:root[data-bright="2"] :where(#app,header.bar,nav.tabs) select,:root[data-bright="2"] :where(#app,header.bar,nav.tabs) textarea{color:inherit}
 :root[data-bright="2"] :where(#app,header.bar,nav.tabs) :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 :root[data-bright="2"] header.bar{color:#fff}
@@ -2501,6 +2524,20 @@ header.bar h1{font-weight:700!important;-webkit-font-smoothing:antialiased}
 :root[data-bright="2"] :where(#app,header.bar,nav.tabs) .home .banner .iconbtn.bgear svg,:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .home .banner .iconbtn.bref svg{stroke:currentColor;filter:none !important}
 :root[data-bright="2"] :where(#app,header.bar,nav.tabs) .home .banner.lux,:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .home .banner{background:linear-gradient(180deg,#1744B4 0%,#0F2E89 55%,#061951 100%) !important}
 :root[data-bright="2"] :where(#app,header.bar,nav.tabs) .home .banner.lux::before{border-radius:inherit;background:url("guilloche.svg") center/cover no-repeat !important;-webkit-mask-image:radial-gradient(ellipse 60% 56% at 50% 46%,rgba(0,0,0,.18) 0%,rgba(0,0,0,.35) 50%,#000 100%);mask-image:radial-gradient(ellipse 60% 56% at 50% 46%,rgba(0,0,0,.18) 0%,rgba(0,0,0,.35) 50%,#000 100%)}
+:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .herd{background:var(--card);border:1px solid rgba(221,187,114,.45);border-radius:20px;box-shadow:0 10px 24px rgba(0,5,33,.25)}
+:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .herd-h small{color:var(--muted)}
+:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .herd-ic{border-radius:16px;background:rgba(240,213,148,.12);border:1px solid rgba(240,213,148,.35)}
+:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .herd-sum{border-radius:14px;background:rgba(0,0,0,.18)}
+:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .herd-sum span{color:var(--muted)}
+:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .herd-sum b{color:#F0D594}
+:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .herd-sum>small{color:var(--muted)}
+:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .hrow.me{background:rgba(240,213,148,.08);border-radius:12px}
+:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .hr-n small{color:#F0D594}
+:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .hr-c{color:var(--muted)}
+:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .hr-bar{border-radius:6px;background:rgba(255,255,255,.08)}
+:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .hr-bar i{border-radius:6px;background:linear-gradient(90deg,#C9A253,#F0D594)}
+:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .hr-amt{color:var(--muted)}
+:root[data-bright="2"] :where(#app,header.bar,nav.tabs) .herd-empty p{color:var(--muted)}
 :root[data-bright="1"] :where(#app,header.bar,nav.tabs) stop[stop-color="#0D1838" i]{stop-color:#0A1944}:root[data-bright="1"] :where(#app,header.bar,nav.tabs) [fill="#0D1838" i]{fill:#0A1944}:root[data-bright="1"] :where(#app,header.bar,nav.tabs) [stroke="#0D1838" i]{stroke:#0A1944}
 :root[data-bright="1"] :where(#app,header.bar,nav.tabs) stop[stop-color="#25407F" i]{stop-color:#25499F}:root[data-bright="1"] :where(#app,header.bar,nav.tabs) [fill="#25407F" i]{fill:#25499F}:root[data-bright="1"] :where(#app,header.bar,nav.tabs) [stroke="#25407F" i]{stroke:#25499F}
 :root[data-bright="1"] :where(#app,header.bar,nav.tabs) stop[stop-color="#6B6A73" i]{stop-color:#7D7C88}:root[data-bright="1"] :where(#app,header.bar,nav.tabs) [fill="#6B6A73" i]{fill:#7D7C88}:root[data-bright="1"] :where(#app,header.bar,nav.tabs) [stroke="#6B6A73" i]{stroke:#7D7C88}
@@ -2596,7 +2633,7 @@ const state={txs:[],stack:[{v:'home'}],form:null};
 const LS='wareeth-v2';
 let assetsApi=null,downloadsApi={save:async({filename,data})=>{const b=new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};
 const HAS_CLAUDE=false;
-const APP_VER='13.14';
+const APP_VER='13.15';
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ===== الاتصال بالخادم (Google Apps Script) ===== */
 const AUTH='wareeth-auth';
@@ -3258,6 +3295,7 @@ V.acct=({k})=>{
   </div>
   <label class="scanbtn">${I.cam}<span>تسجيل من صورة فاتورة أو مستند<small>صوّرها أو اختر صورة/PDF، والتطبيق يملأ المبلغ والتاريخ والبند</small></span><input type="file" id="scanFile" accept="image/*,application/pdf"></label>`:''}
   <div class="menu" style="margin-top:22px">
+    ${k==='farm'&&feat('priv')?`<button class="mbtn" data-go="halal"><span class="l"><span class="ic" style="font-size:20px">🐪</span><span>الحلال<small class="msub">${grpList().length?grpList().map(g=>esc(g.name)).join('، ')+' · المصاريف وما انخصم على كل مالك':'مصاريف الإبل والغنم على ملّاكها فقط'}</small></span></span>${I.chev}</button>`:''}
     <button class="mbtn" data-go="moves" data-k="${k}" data-lock="1"><span class="l"><span class="ic">${I.list}</span><span>سجل حركات ${A.short}<small class="msub">الإيداعات والمصروفات والتوزيعات</small></span></span>${I.chev}</button>
     ${store.canWrite?`<button class="mbtn" data-go="bank" data-k="${k}"><span class="l"><span class="ic">${I.rep}</span><span>مطابقة كشف البنك<small class="msub">ارفع الكشف PDF أو صورة ويقارنه بالتطبيق</small></span></span>${I.chev}</button>`:''}
     ${store.isAgent?'':`<button class="mbtn" data-go="close"><span class="l"><span class="ic">${I.lock}</span><span>الإقفال السنوي<small class="msub">${store.canWrite?'إقفال السنة وإرسالها لاعتماد '+esc(store.agent||'الوكيل'):'الإقفالات المعتمدة'}${lockOf()?' · مقفل حتى '+esc(dShort(lockOf())):''}</small></span></span>${I.chev}</button>`}
@@ -4376,6 +4414,41 @@ V.month=({k,id})=>{
   return {title:MONTHS[mi]+' '+id.slice(0,4),html:list.length?`<div class="rows">${list.map(txRow).join('')}</div>`:'<p class="empty">لا توجد حركات.</p>'};
 };
 
+
+/* ===== الحلال: صفحة واحدة واضحة لأصحاب الإبل والغنم —
+   كل مجموعة ببطاقة: الملّاك وعدد حلال كل واحد ونسبته، ومصروف السنة وما انخصم على كل مالك، وزر واحد لتسجيل مصروف جديد ===== */
+const herdIcon=n=>/غنم|خروف|ضأن|نعاج/.test(n)?'🐑':/ماعز|معز/.test(n)?'🐐':/بقر/.test(n)?'🐄':/خيل|خيول/.test(n)?'🐎':'🐪';
+const herdOf=t=>{if(!isAdv(t)&&!isPriv(t))return null;const b=Object.keys(t.alloc||{}).filter(h=>+t.alloc[h]>0).sort().join();
+  return grpList().find(g=>Object.keys(g.members).filter(id=>+g.members[id]>0).sort().join()===b)||null;};
+V.halal=()=>{
+  if(!feat('priv'))return offPage('الحلال','priv');
+  const G=grpList(),Y=String(new Date().getFullYear()),me=isHeirUser()?store.user.heir:'';
+  const L=state.txs.filter(t=>(isAdv(t)||isPriv(t))&&String(t.date||'').startsWith(Y));
+  if(!G.length)return {title:'الحلال',html:`<div class="herd-empty"><div class="he-ic">🐪</div><b>لا توجد مجموعات حلال بعد</b>
+    <p>أنشئ مجموعة مثل «أصحاب الإبل» واكتب عدد حلال كل مالك، وبعدها أي مصروف للحلال (علف، بيطري، عمّال) يُقسَّم عليهم تلقائياً حسب العدد، ولا يتأثر باقي الورثة.</p>
+    ${store.canWrite?'<button class="primary" data-go="grpform" data-id="new">+ إنشاء مجموعة</button>':''}</div>`};
+  const card=g=>{
+    const ids=Object.keys(g.members).filter(id=>H[id]&&+g.members[id]>0),tot=ids.reduce((a,id)=>a+(+g.members[id]||0),0);
+    const own=!!me&&ownOnly();
+    const mine=own?L.filter(t=>+(t.alloc||{})[me]>0&&+g.members[me]>0&&(t.from||'')):L.filter(t=>{const x=herdOf(t);return x&&x.id===g.id;});
+    const spent=own?r2(mine.reduce((a,t)=>a+(+(t.alloc||{})[me]||0),0)):r2(mine.reduce((a,t)=>a+(+t.amount||0),0));
+    const per=id=>r2(mine.reduce((a,t)=>a+(+(t.alloc||{})[id]||0),0));
+    const rows=ids.sort((a,b)=>g.members[b]-g.members[a]).map(id=>{const c=+g.members[id],pc=tot?c/tot*100:0;
+      return `<div class="hrow${id===me?' me':''}"><div class="hr-top"><span class="hr-n">${esc(H[id].n)}${id===me?' <small>(أنت)</small>':''}</span>
+        <span class="hr-c"><span class="num">${cnt0(c)}</span> رأس · <span class="num">${pc.toFixed(0)}%</span></span></div>
+        <div class="hr-bar"><i style="width:${pc.toFixed(1)}%"></i></div>
+        ${spent&&!own?`<div class="hr-amt">انخصم عليه هذه السنة: <span class="num">${fmt(per(id))}</span> د.إ</div>`:''}</div>`;}).join('');
+    return `<section class="herd"><div class="herd-h"><span class="herd-ic">${herdIcon(g.name)}</span><div><b>${esc(g.name)}</b><small><span class="num">${cnt0(tot)}</span> رأس · ${ids.length} ملّاك</small></div>
+      ${store.canWrite?`<button class="linkbtn" data-go="grpform" data-id="${esc(g.id)}">تعديل</button>`:''}</div>
+      <div class="herd-sum"><span>${own?'انخصم عليك في '+Y:'مصروف '+Y}</span><b><span class="num">${fmt(spent)}</span> <small>د.إ</small></b><small>${mine.length} ${mine.length===1?'فاتورة':'فواتير'}</small></div>
+      <div class="hrows">${rows}</div>
+      ${canEditNow()?`<button class="primary herd-add" data-act="halal-add" data-g="${esc(g.id)}">+ مصروف ${esc(g.name.replace(/^أصحاب\s+/,''))||'للحلال'}</button>`:''}</section>`;};
+  const recent=state.txs.filter(t=>isAdv(t)||isPriv(t)).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,8);
+  return {title:'الحلال',html:`<p class="note" style="margin-top:0">مصروف الحلال يُدفع من حساب المزارع، ويُخصم من نصيب ملّاكه فقط حسب عدد حلال كل واحد. باقي الورثة لا يتأثرون.</p>
+    ${(me&&ownOnly()?G.filter(g=>+g.members[me]>0):G).map(card).join('')||'<p class="empty">ليس لك حلال مسجّل في المجموعات.</p>'}
+    ${store.canWrite?'<button class="ghost" data-go="grpform" data-id="new" style="width:100%;margin:4px 0 18px">+ مجموعة حلال جديدة</button>':''}
+    ${recent.length?`<h3 class="sec">آخر مصروفات الحلال</h3><div class="rows">${recent.map(t=>{const g=herdOf(t);return `<button class="row" data-go="tx" data-id="${esc(t.id)}"><span>${g?herdIcon(g.name)+' ':''}${esc(t.from||'مصروف')}<div class="m">${esc(dShort(t.date))} · ${privHeirs(t).map(h=>h.n).join('، ')}</div></span><span class="a out">${money(t.amount)}</span></button>`;}).join('')}</div>`:''}`};
+};
 /* ===== مجموعات المصاريف الخاصة: مثل «أصحاب الإبل» مع عدد ما يملكه كل واحد ===== */
 V.grps=()=>{
   if(!feat('priv'))return offPage('المصاريف الخاصة','priv');
@@ -4759,7 +4832,8 @@ function newForm(kind,acct,t){
 V.form=()=>{
   const f=state.form,A=ACCTS[f.acct],r=calc();
   const isDist=f.kind==='out'&&f.out==='dist';
-  const title=(f.edit?'تعديل ':'')+(f.kind==='dep'?'إيداع':(isDist?'توزيع':'مصروف'))+' – '+A.short;
+  const hg=f.halal&&grpList().find(x=>x.id===f.halal);
+  const title=hg?'مصروف '+hg.name.replace(/^أصحاب\s+/,''):(f.edit?'تعديل ':'')+(f.kind==='dep'?'إيداع':(isDist?'توزيع':'مصروف'))+' – '+A.short;
   const receipt=rcptUI(f);
   const common=`<label class="k">التاريخ والوقت</label>${dtPicker('fDate',f.date,{time:true,noNow:true})}
     <label class="k" for="fNote">ملحوظة</label><textarea id="fNote" rows="1" placeholder="اختياري">${esc(f.note)}</textarea>
@@ -4970,10 +5044,10 @@ function privUI(f){
   if(!on)return sw;
   const G=grpList(),g=G.find(x=>x.id===f.grp),A=parseAmt(f.amount),S=privSum(f);
   return sw+`<div class="privbox">
-    ${G.length?`<div class="chips noswipe" role="tablist" aria-label="المجموعة">${G.map(x=>`<button class="chip" data-pgrp="${esc(x.id)}" aria-pressed="${f.grp===x.id}">${esc(x.name)}</button>`).join('')}<button class="chip" data-pgrp="" aria-pressed="${!f.grp}">تحديد يدوي</button></div>`
+    ${f.halal?'':G.length?`<div class="chips noswipe" role="tablist" aria-label="المجموعة">${G.map(x=>`<button class="chip" data-pgrp="${esc(x.id)}" aria-pressed="${f.grp===x.id}">${esc(x.name)}</button>`).join('')}<button class="chip" data-pgrp="" aria-pressed="${!f.grp}">تحديد يدوي</button></div>`
       :(store.canWrite?`<p class="m" style="font-size:13px;color:var(--muted);margin:0 0 8px">لا توجد مجموعات محفوظة. حدّد الأسماء هنا، أو <button class="linkbtn" data-go="grps">أنشئ مجموعة</button> مثل «أصحاب الإبل» بعدد ما يملكه كل واحد.</p>`:'')}
     <p class="m" style="font-size:13px;color:var(--muted);margin:0 0 6px">${g?'يُقسَّم المبلغ حسب العدد المسجّل لكل واحد في «'+esc(g.name)+'»، ويمكنك تعديل أي مبلغ.':'يُقسَّم المبلغ بالتساوي على المحددين، ويمكنك تعديل أي مبلغ.'}</p>
-    <div class="card" style="padding:4px 14px">${HEIRS.map(h=>{const c=g&&g.members[h.id];return `<div class="alloc"><input type="checkbox" data-pinc="${h.id}" aria-label="${h.n}"${f.pinc[h.id]?' checked':''}>
+    <div class="card" style="padding:4px 14px">${HEIRS.filter(h=>!f.halal||!g||+g.members[h.id]>0).map(h=>{const c=g&&g.members[h.id];return `<div class="alloc"><input type="checkbox" data-pinc="${h.id}" aria-label="${h.n}"${f.pinc[h.id]?' checked':''}>
       <span class="nm">${h.n}${c?`<small>العدد: <span class="num">${cnt0(c)}</span></small>`:''}</span><input class="amt" data-pal="${h.id}" inputmode="decimal" value="${esc(f.palloc[h.id])}" placeholder="0"${f.pinc[h.id]?'':' disabled'}></div>`;}).join('')}</div>
     <div class="total-line" style="margin-top:10px"><span class="t">مجموع السلفة على المحددين</span><span class="v" id="privSum" style="font-size:20px">${money(S)}</span></div>
     <div id="privWarn" class="note warn"${A>0&&Math.abs(S-A)>=0.01?'':' hidden'}>المجموع لا يساوي مبلغ المصروف (${money(A)}).</div></div>`;
@@ -7264,6 +7338,8 @@ document.addEventListener('click',async e=>{
   if(d.act==='top'){homeOfTab();return;}
   if(d.go){if(d.go==='acct'&&d.k){prefs.lastAcct=d.k;savePrefs();}go(d.go,d.go==='moves'?{f:d.k||'all',lock:d.lock==='1'&&!!ACCTS[d.k]}:{k:d.k,type:d.type,id:d.id});return;}
   if(d.new){if(!canEditNow())return;state.form=newForm(d.new,d.k);go('form');return;}
+  if(d.act==='halal-add'){if(!canEditNow())return;const g=grpList().find(x=>x.id===d.g);if(!g)return;const f=newForm('out','farm');f.out='exp';f.priv=true;f.grp=g.id;f.from='علف';f.halal=g.id;
+    HEIRS.forEach(h=>f.pinc[h.id]=+g.members[h.id]>0);state.form=f;go('form');setTimeout(privFill,0);return;}
   if(d.swacct){const c=cur();if(c.k!==d.swacct){c.k=d.swacct;prefs.lastAcct=d.swacct;savePrefs();render();if(!reduceMotion&&appEl.animate)appEl.animate([{opacity:.4},{opacity:1}],{duration:160});}return;}
   if(d.act==='rc-all'){cur().all=!cur().all;render();return;}
   if(d.act==='pc-all'){cur().pall=!cur().pall;render();return;}
