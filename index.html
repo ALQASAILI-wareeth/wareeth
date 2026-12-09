@@ -2642,7 +2642,7 @@ const state={txs:[],stack:[{v:'home'}],form:null};
 const LS='wareeth-v2';
 let assetsApi=null,downloadsApi={save:async({filename,data})=>{const b=new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};
 const HAS_CLAUDE=false;
-const APP_VER='13.17';
+const APP_VER='13.18';
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ===== الاتصال بالخادم (Google Apps Script) ===== */
 const AUTH='wareeth-auth';
@@ -7703,7 +7703,7 @@ function openNotify(text,only,waP){
     <a class="nbtn wa big bcast" data-n="bcast" href="whatsapp://send?text=" rel="noopener">${waIcon}<span class="lbl">إرسال للجميع عبر قائمة البث</span></a>
     <p class="m bcnote">يصل لكل وارث في محادثته الخاصة، مجاناً، بضغطة إرسال واحدة. ينسخ التطبيق الرسالة ويفتح واتساب: اختر قائمة «ورثة وريث» واضغط إرسال. <button class="linkbtn" data-n="bchelp">أول مرة؟ كيف أسوي القائمة</button></p>
     <div class="bchelp" hidden><ol>
-      <li>في واتساب، افتح «الدردشات» ثم «⋯» أو «القوائم» ← «قوائم البث» ← «قائمة جديدة».</li>
+      <li>في واتساب، اضغط زر الدردشة الجديدة ← «رسالة جماعية جديدة» (في بعض النسخ: «قوائم البث» ← «قائمة جديدة»).</li>
       <li>اختر الورثة كلهم، وسمّها «ورثة وريث»، ثم «إنشاء».</li>
       <li>مهم: الرسالة تصل فقط لمن حفظ رقمك في جهات اتصاله. اطلب من الورثة حفظه مرة واحدة.</li>
       <li>إذا لم تظهر القائمة في شاشة الاختيار: افتحها من الدردشات، واضغط مطولاً في خانة الكتابة ← «لصق» ← إرسال.</li></ol></div>
