@@ -2633,7 +2633,7 @@ const state={txs:[],stack:[{v:'home'}],form:null};
 const LS='wareeth-v2';
 let assetsApi=null,downloadsApi={save:async({filename,data})=>{const b=new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};
 const HAS_CLAUDE=false;
-const APP_VER='13.15';
+const APP_VER='13.16';
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ===== الاتصال بالخادم (Google Apps Script) ===== */
 const AUTH='wareeth-auth';
@@ -4870,6 +4870,29 @@ V.form=()=>{
 };
 
 /* ===== الإدخال المتعدد: عدة إيداعات أو مصروفات في صفحة واحدة ===== */
+
+/* قراءة رسائل الدفع الملصوقة (واتساب/البنك): «مدفوع إلى: … رقم الحساب: … مبلغ الدفعة: … الرقم المرجعي: …»
+   التاريخ من ختم الواتساب [يوم/شهر/سنة، ساعة م] إن وُجد. البند: آخر بند استُخدم لنفس رقم الحساب، وإلا «فاتورة كهرباء» (حسابات الكهرباء والماء). */
+function parsePayMsgs(txt){
+  txt=String(txt||'').replace(/[‎‏‪-‮⁦-⁩]/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  const parts=txt.split(/(?=\[\s*\d{1,2}\/\d{1,2}\/\d{4})|(?=مدفوع\s*إلى\s*:)/).filter(x=>/مبلغ\s*الدفعة/.test(x));
+  let lastDate='';const out=[];
+  txt.split(/(?=مدفوع\s*إلى\s*:)/).forEach(blk=>{
+    const hm=[...blk.matchAll(/\[\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/g)];
+    const am=/مبلغ\s*الدفعة\s*:?\s*([\d,]+(?:\.\d+)?)/.exec(blk);
+    if(am){
+      const pay=(/مدفوع\s*إلى\s*:\s*([^\n\r]+)/.exec(blk)||[])[1]||'',acc=(/رقم\s*الحساب\s*:\s*(\d+)/.exec(blk)||[])[1]||'',ref=(/الرقم\s*المرجعي\s*:+\s*([A-Za-z0-9]+)/.exec(blk)||[])[1]||'';
+      out.push({pay:pay.trim(),acc,ref,amount:am[1].replace(/,/g,''),date:lastDate});
+    }
+    if(hm.length){const m=hm[hm.length-1];lastDate=`${m[3]}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;}
+  });
+  // التاريخ يسبق الرسالة: الختم الذي قبل «مدفوع إلى» يخص الرسالة التالية
+  return out;
+}
+function payCatFor(acc){
+  if(acc){const t=state.txs.slice().reverse().find(x=>x.kind==='exp'&&String(x.note||'').includes(acc));if(t&&t.from)return t.from;}
+  return 'فاتورة كهرباء';
+}
 const bRow=(d,cat,other)=>({date:d||todayStr(),amount:'',cat:cat||'',other:!!other,note:''});
 function bfInit(k){if(!state.bf||state.bf.k!==k)state.bf={k,kind:'exp',rows:[bRow()]};return state.bf;}
 function readBF(){const f=state.bf;if(!f)return;document.querySelectorAll('[data-bf]').forEach(i=>{const [n,f2]=i.dataset.bf.split(':'),r=f.rows[+n];if(!r)return;
@@ -4883,6 +4906,9 @@ V.batch=({k})=>{
   return {title:'إدخال متعدد – '+ACCTS[k].short,html:`
   <div class="seg"><button data-bkind="exp" aria-pressed="${!dep}">مصروفات</button><button data-bkind="dep" aria-pressed="${dep}">إيداعات</button></div>
   <p class="m" style="font-size:13px;color:var(--muted);margin:6px 0 10px">اكتب كل ${dep?'إيداع':'فاتورة'} في سطر، ثم احفظها كلها مرة واحدة. السطور الفارغة لا تُحفظ.</p>
+  ${dep?'':`<details class="card bpaste"${f.pasteOpen?' open':''}><summary>📋 لصق رسائل الدفع <small>من الواتساب أو رسائل البنك</small></summary>
+    <p class="m" style="font-size:12.5px;color:var(--muted);margin:8px 0">انسخ رسائل «مدفوع إلى… مبلغ الدفعة…» كما هي والصقها هنا، والتطبيق يملأ السطور: المبلغ والتاريخ ورقم الحساب والرقم المرجعي. راجع البند ثم احفظ.</p>
+    <textarea id="bPaste" rows="4" placeholder="الصق الرسائل هنا"></textarea><button class="ghost" data-act="b-paste" style="width:100%;margin-top:8px">قراءة الرسائل</button></details>`}
   ${f.rows.map((r,i)=>`<div class="card brow"><div class="brow-h"><b>${i+1}</b>${f.rows.length>1?`<button class="iconbtn sm" data-brm="${i}" aria-label="حذف السطر">✕</button>`:''}</div>
     <div class="frow2"><div><label class="k">المبلغ (د.إ)</label><input data-bf="${i}:amount" inputmode="decimal" placeholder="0.00" value="${esc(r.amount)}"></div>
       <div><label class="k">${dep?'من':'البند'}</label>${(()=>{const inL=r.cat&&cats.some(c=>normCat(c)===normCat(r.cat)),oth=r.other||(r.cat&&!inL);
@@ -7370,6 +7396,14 @@ document.addEventListener('click',async e=>{
   if(d.feat){featToggle(d.feat,b);return;}
   if(d.bkind&&state.bf){readBF();state.bf.kind=d.bkind;render();return;}
   if(d.brm!==undefined&&state.bf){readBF();state.bf.rows.splice(+d.brm,1);render();return;}
+  if(d.act==='b-paste'&&state.bf){readBF();const L=parsePayMsgs((document.getElementById('bPaste')||{}).value);
+    if(!L.length){toast('ما لقيت رسائل دفع فيها «مبلغ الدفعة».');return;}
+    const f=state.bf,seen=new Set(state.txs.map(t=>String(t.note||'')).join('\n').match(/\b[0-9A-Z]{10,}\b/g)||[]);let dup=0;
+    f.rows=f.rows.filter(r=>parseAmt(r.amount)>0||String(r.note||'').trim());
+    L.forEach(x=>{if(x.ref&&seen.has(x.ref)){dup++;return;}const cats=expCats(),cat=payCatFor(x.acc),inL=cats.some(c=>normCat(c)===normCat(cat));
+      const r=bRow(x.date||todayStr(),cat,!inL);r.amount=x.amount;r.note=[x.pay,x.acc&&('حساب '+x.acc),x.ref&&('مرجع '+x.ref)].filter(Boolean).join(' · ');f.rows.push(r);});
+    if(!f.rows.length)f.rows.push(bRow());f.pasteOpen=false;render();
+    toast('أُضيف '+(L.length-dup)+' سطر'+(dup?' · '+dup+' مسجّل من قبل (تم تجاهله)':'')+'. راجع البند ثم احفظ.');return;}
   if(d.act==='b-add'&&state.bf){readBF();const lr=state.bf.rows.slice().reverse().find(r=>r.cat||parseAmt(r.amount)>0)||state.bf.rows[state.bf.rows.length-1]||{};state.bf.rows.push(bRow(lr.date,lr.cat,lr.other));render();const L=document.querySelectorAll('[data-bf$=":amount"]');if(L.length)L[L.length-1].focus();return;}
   if(d.act==='b-save'){bSave(b);return;}
 
