@@ -1309,7 +1309,7 @@ body{background-color:#152A60!important}
 :root[data-bright="1"] body{background-color:#132F78!important}
 :root[data-bright="2"] body{background-color:#113694!important}
 /* الشريط السفلي ينزل لآخر الشاشة: مسافة أقل تحت الأيقونات (مع بقاء خط الآيفون السفلي حراً) */
-nav.tabs{padding-bottom:max(2px,calc(env(safe-area-inset-bottom,0px) - 22px))!important}
+nav.tabs{padding-bottom:max(4px,calc(env(safe-area-inset-bottom,0px) * .35))!important}
 nav.tabs button{padding:6px 4px 3px!important;gap:1px!important}
 nav.tabs svg{width:23px!important;height:23px!important}
 nav.tabs button[aria-current="true"]::before{top:1px!important}
@@ -3432,7 +3432,7 @@ const state={txs:[],stack:[{v:'home'}],form:null};
 const LS='wareeth-v2';
 let assetsApi=null,downloadsApi={save:async({filename,data})=>{const b=new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};
 const HAS_CLAUDE=false;
-const APP_VER='13.29';
+const APP_VER='13.30';
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ===== الاتصال بالخادم (Google Apps Script) ===== */
 const AUTH='wareeth-auth';
@@ -3776,7 +3776,7 @@ const SKINS=[['navy','كحلي','#1B3274','#0F1B3F','#22356E'],['pearl','أبي�
 const skinNow=()=>SKINS.some(x=>x[0]===prefs.skin&&x[0]!=='navy')?prefs.skin:'';
 function applyPrefs(){const de=document.documentElement;de.dataset.theme='navy';if(prefs.bright===true)prefs.bright=2;if(prefs.bright===false)prefs.bright=0;
   const sk=skinNow();if(sk){de.dataset.skin=sk;de.dataset.bright='0';}else{delete de.dataset.skin;de.dataset.bright=String(+prefs.bright||0);} // الكحلي: بدرجة الإضاءة المختارة؛ الألوان الفاتحة: بدون إضاءة إضافية
-  const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=sk?(SKINS.find(x=>x[0]===sk)||SKINS[0])[2]:'#0B1636';
+  const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=sk?(SKINS.find(x=>x[0]===sk)||SKINS[0])[2]:(['#152A60','#132F78','#113694'][+prefs.bright||0]||'#152A60');   // = لون البنر والشريط السفلي
   const a=document.getElementById('app');if(a)a.style.zoom=prefs.fs;document.documentElement.style.setProperty('--ns',prefs.ns);document.documentElement.style.setProperty('--fs',prefs.fs);}
 function savePrefs(){try{localStorage.setItem(PREF,JSON.stringify(prefs))}catch(e){}applyPrefs();}
 const adminView=()=>store.canWrite;
