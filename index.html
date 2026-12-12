@@ -1315,6 +1315,8 @@ nav.tabs svg{width:26px!important;height:26px!important}
 nav.tabs button[aria-current="true"]::before{top:5px!important}
 /* أثناء شاشة التوقيع: كحلي أعلى الشاشة وأسفلها (المحدِّد مكرّر ليتقدّم على قاعدة لون الصفحة في الألوان الفاتحة) */
 html.splashing.splashing.splashing.splashing body{background-color:#0F1E4A!important}
+/* آيفون (الصفحة تحت الساعة): ننزل عنوان الصفحة وأزرارها تحت طبقة الضباب التي يرسمها iOS أعلى الشاشة. بدون منطقة ساعة (أندرويد/حاسوب) لا تتغيّر */
+header.bar{padding-top:calc(env(safe-area-inset-top,0px) + min(env(safe-area-inset-top,0px),1px) * 26)}
 /* ===== السطوع بدون فلتر: نفس ألوان درجات السطوع لكن بألوان مباشرة بدل فلتر على الصفحة كلها، فيبقى النص حاداً نقياً (مولّد آلياً) ===== */
 :root[data-theme="navy"][data-bright="2"] :where(#app,header.bar,nav.tabs){--navy:#061951;--bg:#2655DA;--bg2:#1A44BA;--card:#152D76;--card2:#1B3789;--line:#3151A6;--ink:#FFFFFF;--muted:#FFFFFF;--btn:#152D76;--btn-ink:#FFFFFF;--lacq:radial-gradient(ellipse 120% 160% at 50% 0%,#2555C3 0%,#0F2E89 52%,#061951 100%);--r6-ink:#0E1A42;--r6-sec:#1F3D92;--r6-secedge:#051647;--r6-well:#0B205F;--vel:linear-gradient(transparent,transparent),linear-gradient(180deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,0) 38%),radial-gradient(120% 95% at 50% 0%,#508CFF 0%,#2855D6 30%,#1334A5 62%,#061962 100%);--vel2:linear-gradient(transparent,transparent),linear-gradient(180deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 40%),radial-gradient(120% 95% at 50% 0%,#3B6CED 0%,#2042B2 34%,#112D8E 66%,#051655 100%);--vel-edge:#000931;--vel-ink:#FFFFFF;--vel-sub:#FFFFFF;--vel-sh:rgba(0,8,43,.42)}
 :root[data-theme="navy"][data-bright="1"] :where(#app,header.bar,nav.tabs){--navy:#081742;--bg:#1A347F;--bg2:#122A73;--card:#152860;--card2:#1A306F;--line:#2D4688;--ink:#FFFFFF;--muted:#EDF8FF;--btn:#152860;--btn-ink:#FFFFFF;--lacq:radial-gradient(ellipse 120% 160% at 50% 0%,#244A9F 0%,#10296F 52%,#081742 100%);--r6-ink:#0E1837;--r6-sec:#1E3577;--r6-secedge:#07143A;--r6-well:#0D1D4D;--vel:linear-gradient(transparent,transparent),linear-gradient(180deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,0) 38%),radial-gradient(120% 95% at 50% 0%,#4977EB 0%,#2649AD 30%,#142D85 62%,#08174F 100%);--vel2:linear-gradient(transparent,transparent),linear-gradient(180deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 40%),radial-gradient(120% 95% at 50% 0%,#375DC1 0%,#1F3A90 34%,#122773 66%,#071445 100%);--vel-edge:#010928;--vel-ink:#FFFFFF;--vel-sub:#DAE7FF;--vel-sh:rgba(0,8,35,.42)}
@@ -3432,7 +3434,7 @@ const state={txs:[],stack:[{v:'home'}],form:null};
 const LS='wareeth-v2';
 let assetsApi=null,downloadsApi={save:async({filename,data})=>{const b=new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};
 const HAS_CLAUDE=false;
-const APP_VER='13.31';
+const APP_VER='13.32';
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ===== الاتصال بالخادم (Google Apps Script) ===== */
 const AUTH='wareeth-auth';
