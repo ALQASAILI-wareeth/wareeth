@@ -1302,8 +1302,6 @@ body.onhome #sbar{display:none}   /* مع الشريط الشفاف: النقش�
 #spat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 /* شاشة التوقيع: لون صلب تحت التدرّج حتى تأخذه منطقة الساعة أثناء ظهورها */
 #splash{background-color:#0F1E4A}
-/* بدون الشريط الشفاف صار ارتفاع الصفحة يبدأ تحت الساعة: نعتمد 100% بدل 100vh */
-html{height:100%}body{min-height:100%}
 /* الشريط السفلي بنقشة البنر نفسها */
 body nav.tabs::before{content:"";display:block!important;position:absolute;inset:0;pointer-events:none;opacity:.42!important;background:url("guilloche.svg") center 46%/cover no-repeat!important}
 /* لون خلفية الصفحة الصلب = لون البنر (التدرّج الفاتح فوقه يغطيه فلا يتغيّر شكل الصفحة). الآيفون يأخذ هذا اللون لمنطقة الساعة ولطبقته الضبابية فوقها */
@@ -3434,7 +3432,7 @@ const state={txs:[],stack:[{v:'home'}],form:null};
 const LS='wareeth-v2';
 let assetsApi=null,downloadsApi={save:async({filename,data})=>{const b=new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};
 const HAS_CLAUDE=false;
-const APP_VER='13.28';
+const APP_VER='13.29';
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ===== الاتصال بالخادم (Google Apps Script) ===== */
 const AUTH='wareeth-auth';
