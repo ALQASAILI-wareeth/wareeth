@@ -3434,7 +3434,7 @@ const state={txs:[],stack:[{v:'home'}],form:null};
 const LS='wareeth-v2';
 let assetsApi=null,downloadsApi={save:async({filename,data})=>{const b=new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};
 const HAS_CLAUDE=false;
-const APP_VER='13.26';
+const APP_VER='13.27';
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ===== الاتصال بالخادم (Google Apps Script) ===== */
 const AUTH='wareeth-auth';
@@ -5751,6 +5751,7 @@ async function bSave(btn){
   btn.disabled=true;const done=busy(store.isAgent?'جاري إرسال الطلبات…':'جاري الحفظ…');
   try{const res=await store.putMany(list);done();state.bf=null;
     toast(res.req?'أُرسل '+res.req+' طلبات لاعتماد المدير':'تم حفظ '+list.length+' حركات');
+    if(!res.req)setTimeout(()=>afterBatch(list,(list.length===1?'':list.length+' ')+(f.kind==='dep'?(list.length===1?'إيداع في ':'إيداعات في '):(list.length===1?'مصروف من ':'مصروفات من '))+ACCTS[f.k].name+' – المجموع '+fmt(tot)+' د.إ'),1200);
     state.stack=[{v:'home'},{v:'moves',k:f.k,lock:1}];render();scrollTop0();}
   catch(e){done();btn.disabled=false;er.textContent='لم تُحفَظ: '+apiErr(e);}
 }
@@ -5838,7 +5839,8 @@ async function sSave(btn){
   const all=r2(sales.reduce((a,x)=>a+x.tot,0));
   if(!(await ask('حفظ بيع الرطب؟',name+' بسعر '+fmt(price)+' للكرتون: '+sales.map(x=>x.h.n+' '+cnt0(x.qty)+' ('+fmt(x.tot)+')').join('، ')+'. المجموع '+fmt(all)+' د.إ يُسجَّل دخلاً للمزرعة يتقاسمه الجميع.','حفظ')))return;
   btn.disabled=true;const done=busy('جاري الحفظ…');
-  try{await store.putMany(txs);done();state.sf=null;toast(sales.length===1?'تم تسجيل بيع الرطب لـ '+sales[0].h.n:'تم تسجيل بيع الرطب لـ '+sales.length+' ورثة');
+  try{const res=await store.putMany(txs);done();state.sf=null;toast(sales.length===1?'تم تسجيل بيع الرطب لـ '+sales[0].h.n:'تم تسجيل بيع الرطب لـ '+sales.length+' ورثة');
+    if(!(res&&res.req))setTimeout(()=>afterBatch(txs,'بيع '+name+' للورثة – المجموع '+fmt(all)+' د.إ'),1200);
     state.stack=sales.length===1?[{v:'home'},{v:'tx',id:txs[1].id}]:[{v:'home'},{v:'moves',k:f.k,lock:1}];render();scrollTop0();}
   catch(e){done();btn.disabled=false;er.textContent='لم يُحفَظ: '+apiErr(e);}
 }
@@ -8598,6 +8600,16 @@ function waPayload(action,t,list){
   const alloc={};if(t.kind==='dist'&&!isAdv(t)){let n=0;HEIRS.forEach(h=>{const v=+((t.alloc||{})[h.id])||0;if(v>0){alloc[h.id]=fmt(v);n++;}});detail='على '+n+' ورثة';}
   if(t.note)detail=(detail?detail+' — ':'')+t.note;
   return {wa:{what,amount:fmt(t.amount),detail:(detail||'—').slice(0,200),date:dTime(t.date),bld:fmt(r.bal.bld),farm:fmt(r.bal.farm),alloc}};
+}
+// الحركات المحفوظة دفعة واحدة (عدة إيداعات/مصروفات، لصق رسائل الدفع، بيع الرطب) كانت لا تُرسل بريداً: رسالة واحدة تجمعها
+async function afterBatch(list,title){
+  const cfg=notif.cfg||{};
+  if(!store.canWrite||!list||!list.length||!(cfg.auto&&Array.isArray(cfg.emails)&&cfg.emails.length))return;
+  const r=calc(state.txs);
+  const body=[title,'',...list.flatMap((t,i)=>[(list.length>1?(i+1)+') ':'')+txLines(t)[0],...txLines(t).slice(1),'']),
+    'الرصيد المتاح الآن:','البناية: '+fmt(r.bal.bld)+' د.إ','المزارع: '+fmt(r.bal.farm)+' د.إ','','التفاصيل في تطبيق وريث:',APP_URL].join('\n');
+  try{const j=await api('notify',{subject:'وريث: '+title,body:body.slice(0,5900)});if(j&&j.sent)toast('وصل الإشعار بالبريد الإلكتروني');}
+  catch(e){toast('لم يُرسَل البريد الإلكتروني: '+apiErr(e));}
 }
 async function afterChange(action,t,list,quiet){
   const text=notifyMsg(action,t,list),cfg=notif.cfg||{};
