@@ -1318,9 +1318,11 @@ html.splashing.splashing.splashing.splashing body{background-color:#0F1E4A!impor
 /* آيفون (الصفحة تحت الساعة): ننزل عنوان الصفحة وأزرارها تحت طبقة الضباب التي يرسمها iOS أعلى الشاشة. بدون منطقة ساعة (أندرويد/حاسوب) لا تتغيّر */
 header.bar{padding-top:calc(env(safe-area-inset-top,0px) + min(env(safe-area-inset-top,0px),1px) * 26)}
 .mvper{display:flex;gap:8px;align-items:center;margin:8px 0 2px}
-.mvper label{flex:1;display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 10px;min-width:0}
+.mvper label{position:relative;flex:1;display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 10px;min-width:0;cursor:pointer}
+.mvper .dv{flex:1;min-width:0;font-weight:600;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvper .dv.ph{font-weight:400;color:var(--muted)}
 .mvper label span{font-size:13px;color:var(--muted);flex:none}
-.mvper input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;padding:6px 0}
+.mvper input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;margin:0;padding:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
 .mvper .sbx{flex:none;position:static}
 .pcalc{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:8px 0 4px}
 .pcalc .ph{font-weight:700;color:var(--gold);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -3447,7 +3449,7 @@ const state={txs:[],stack:[{v:'home'}],form:null};
 const LS='wareeth-v2';
 let assetsApi=null,downloadsApi={save:async({filename,data})=>{const b=new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};
 const HAS_CLAUDE=false;
-const APP_VER='13.33';
+const APP_VER='13.34';
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ===== الاتصال بالخادم (Google Apps Script) ===== */
 const AUTH='wareeth-auth';
@@ -3959,7 +3961,8 @@ V.moves=(p)=>{
   state.txs.forEach(t=>{if(saleManual(t)||(f!=='all'&&t.acct!==f)||t.from==='رصيد افتتاحي')return;const d=(t.date||'').slice(0,10);if(!d||d<Y0+'-01-01'||d>tdy)return;const a=+t.amount||0;if(t.kind==='dep')aIn+=a;else aOut+=a;});
   const arow=`<div class="yrow"><span class="yl">من بداية ${Y0}</span><div><span>الداخل</span><b class="num in">${fmt(aIn)}</b></div><div><span>الخارج</span><b class="num out">${fmt(aOut)}</b></div></div>`;
   const d1=p.d1||'',d2=p.d2||'',per=!!(d1||d2);
-  const prow=`<div class="mvper"><label><span>من</span><input type="date" id="mvD1" value="${esc(d1)}"${d2?` max="${esc(d2)}"`:''}></label><label><span>إلى</span><input type="date" id="mvD2" value="${esc(d2)}"${d1?` min="${esc(d1)}"`:''}></label>${per?'<button class="sbx" data-act="mv-dx" aria-label="مسح الفترة">✕</button>':''}</div>`;
+  const dbx=(id,lb,v,lim)=>`<label><span>${lb}</span><b class="dv${v?'':' ph'}">${v?esc(dShort(v)):'اختر التاريخ'}</b><input type="date" id="${id}" value="${esc(v)}"${lim} aria-label="${lb} تاريخ"></label>`;
+  const prow=`<div class="mvper">${dbx('mvD1','من',d1,d2?` max="${esc(d2)}"`:'')}${dbx('mvD2','إلى',d2,d1?` min="${esc(d1)}"`:'')}${per?'<button class="sbx" data-act="mv-dx" aria-label="مسح الفترة">✕</button>':''}</div>`;
   let pcard='';
   if(per&&!pers){const c=perCalc(f,d1,d2),nn=all.filter(t=>!t.hist&&!saleManual(t)).length;
     pcard=`<div class="pcalc"><div class="ph">حساب الفترة · ${f==='all'?'الحسابين':ACCTS[f].short}<small>${d1?esc(dShort(d1)):'من البداية'} ← ${d2?esc(dShort(d2)):'اليوم'}</small></div>
