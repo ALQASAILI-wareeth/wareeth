@@ -18,7 +18,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script>/* لون التطبيق قبل أول رسم */document.documentElement.classList.add('splashing');setTimeout(function(){document.documentElement.classList.remove('splashing');},9000);try{var wp=JSON.parse(localStorage.getItem('wareeth-prefs')||'{}');if(/^(pearl|beige|sky|grey)$/.test(wp.skin||'')){var dz=document.documentElement;dz.setAttribute('data-skin',wp.skin);dz.setAttribute('data-bright','0');}}catch(e){}</script>
+<script>/* أمان: التطبيق لا يُعرض داخل إطار في موقع آخر */if(window.top!==window.self){document.documentElement.style.display='none';try{window.top.location=window.self.location.href;}catch(e){}}
+/* لون التطبيق قبل أول رسم */document.documentElement.classList.add('splashing');setTimeout(function(){document.documentElement.classList.remove('splashing');},9000);try{var wp=JSON.parse(localStorage.getItem('wareeth-prefs')||'{}');if(/^(pearl|beige|sky|grey)$/.test(wp.skin||'')){var dz=document.documentElement;dz.setAttribute('data-skin',wp.skin);dz.setAttribute('data-bright','0');}}catch(e){}</script>
 <style>
 :root{
   --navy:#16213F; --bg:#F3EFE6; --bg2:#ECE6DA; --glow:rgba(176,138,68,.10); --card:#FFFCF6; --card2:#F7F2E8; --line:#D9CEB6;
@@ -3449,15 +3450,15 @@ const state={txs:[],stack:[{v:'home'}],form:null};
 const LS='wareeth-v2';
 let assetsApi=null,downloadsApi={save:async({filename,data})=>{const b=new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};
 const HAS_CLAUDE=false;
-const APP_VER='13.34';
+const APP_VER='13.35';
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ===== الاتصال بالخادم (Google Apps Script) ===== */
 const AUTH='wareeth-auth';
 const auth=(()=>{try{return JSON.parse(localStorage.getItem(AUTH)||'{}')}catch(e){return {}}})();
 const API_URLS=['https://script.google.com/macros/s/AKfycbwZj88mqWrVBcYs0l28oIm7GXR2e_xCKy24IJygvA2rhPRysQe5uQnozGGAv_uSU6Vv/exec'];
 const DEFAULT_API=API_URLS[0];
-// الرابط الافتراضي يغلب دايماً، إلا إذا غيّره المستخدم بنفسه من شاشة الدخول
-if(auth.def!==DEFAULT_API||(!auth.custom&&!API_URLS.includes(auth.url))){auth.url=DEFAULT_API;auth.custom=false;auth.def=DEFAULT_API;}
+// أمان: رابط الخادم هو المدمج في التطبيق فقط، وأي رابط آخر محفوظ على الجهاز يُتجاهل
+if(auth.def!==DEFAULT_API||!API_URLS.includes(auth.url)){auth.url=DEFAULT_API;auth.custom=false;auth.def=DEFAULT_API;}
 // أمان: ما نقبل رابط خادم من الرابط نفسه (#api=…) عشان ما أحد يرسل للورثة رابط يسرق أرقامهم السرية
 (function(){if(/api=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);})();
 const API_RE=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}\/exec$/;
@@ -3504,14 +3505,13 @@ async function api_(action,payload){
 }
 async function api__(action,payload){
   const q=JSON.stringify(Object.assign({action,pin:auth.pin,dev:DEV},payload||{}));
-  const url=auth.url+'?action='+encodeURIComponent(action)+'&pin='+encodeURIComponent(auth.pin||'')+'&q='+encodeURIComponent(q);
   let res,text;
   try{
     const ac=typeof AbortController!=='undefined'?new AbortController():null;
     const tm=setTimeout(()=>ac&&ac.abort(),/^(pdoc-put|doc-put|rcpt-put|cert-cfg|pdoc-file|doc-file|rcpt-file)/.test(action)?150000:60000);   // رفع الملفات ياخذ وقت أطول
     try{
-      res=url.length<7500?await fetch(url,{method:'GET',cache:'no-store',signal:ac&&ac.signal})
-        :await fetch(auth.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q,signal:ac&&ac.signal});
+      // أمان: الطلب يُرسل دائماً في جسم الرسالة، فلا يظهر الرقم السري في أي رابط ولا في سجلات الشبكة
+      res=await fetch(auth.url,{method:'POST',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q,signal:ac&&ac.signal});
       text=await res.text();
     }finally{clearTimeout(tm);}
   }catch(e){throw {error:e&&e.name==='AbortError'?'timeout':'network'};}
@@ -3539,7 +3539,8 @@ function apiErr(e){
   if(c==='pin')return auth.viaId?'انتهى الدخول بالهوية على هذا الجهاز (أو أوقفه المدير). صوّر هويتك مرة أخرى، أو ادخل بالرقم السري.':'الرقم السري غير صحيح.';
   if(c==='expired')return 'المستند منتهي الصلاحية، والتطبيق لا يقبل مستنداً منتهياً. جدّده وصوّر المستند الجديد.';
   if(c==='drive_auth')return store.canWrite?'حفظ المستندات يحتاج صلاحية Google Drive: افتح Apps Script وشغّل الدالة setupDocs مرة واحدة ووافق، ثم انشر إصداراً جديداً.':'حفظ المستندات غير مفعّل في الخادم حتى الآن. تواصل مع المدير.';
-  if(c==='locked')return 'أُقفل هذا الجهاز مؤقتاً بسبب كثرة المحاولات الخاطئة. انتظر نصف ساعة، أو اطلب من المدير فك القفل. الأجهزة الأخرى لا تتأثر.';
+  if(c==='locked')return e.scope==='all'?'الدخول من الأجهزة الجديدة موقوف مؤقتاً لكثرة محاولات خاطئة على التطبيق. حاول لاحقاً، أو تواصل مع المدير.':'أُقفل هذا الجهاز مؤقتاً بسبب كثرة المحاولات الخاطئة. انتظر نصف ساعة، أو اطلب من المدير فك القفل. الأجهزة الأخرى لا تتأثر.';
+  if(c==='too_many')return 'طلبات كثيرة في وقت قصير. انتظر قليلاً ثم حاول، وإن كانت لك طلبات معلّقة فانتظر الرد عليها.';
   if(c==='forbidden')return 'ليست لديك صلاحية لهذه العملية.';
   if(c==='backup_failed')return 'تعذّر نسخ الجدول'+(e.detail?': '+e.detail:'')+'.';
   if(c==='busy')return 'الخادم مشغول بطلب آخر. حاول بعد ثوانٍ.';
@@ -3670,7 +3671,7 @@ const store={
     const prevIds=!fromCache&&this.loadedAt&&NEWS.base?new Set(state.txs.map(t=>t.id)):null;
     state.txs=(j.txs||[]);
     if(!fromCache)this.overlay();   // حركات انحفظت للتو ولسا ما وصلت في رد الخادم: تبقى ظاهرة
-    const broken=state.txs.filter(normTx);this.role=j.role;this.canWrite=j.role==='admin';this.isAgent=j.role==='agent';const loc=(state.reqs||[]).filter(r=>r.local);state.reqs=(j.reqs||[]).map(r=>Object.assign({},r,{by:r.by||'agent',status:r.status||'pending'})).concat(loc);this.ver=+j.v||1;this.closings=j.closings||[];this.lock=j.lock||'';if(j.online!=null)this.online=j.online;this.onlineNames=j.onlineNames||null;this.agent=j.agent||'الوكيل';this.mode='api';this.user=j.role==='heir'&&j.me?j.me:null;this.docs=Array.isArray(j.docs)?j.docs:null;this.certs=Array.isArray(j.certs)?j.certs:null;if(j.idLogin!=null){this.idLogin=!!j.idLogin;this.idTokens=+j.idTokens||0;this.idPending=Array.isArray(j.idPending)?j.idPending:[];}this.pdocs=Array.isArray(j.pdocs)?j.pdocs:null;this.rcpts=j.rcpts&&typeof j.rcpts==='object'?j.rcpts:{};this.preqs=Array.isArray(j.preqs)?j.preqs:[];if(j.certCfg)this.certCfg=j.certCfg;if(j.users)this.users=j.users;this.backup=j.backup||null;this.upd=j.upd||null;if(this.user&&H[this.user.heir])setMe(this.user.heir);
+    const broken=state.txs.filter(normTx);this.role=j.role;this.canWrite=j.role==='admin';this.isAgent=j.role==='agent';const loc=(state.reqs||[]).filter(r=>r.local);state.reqs=(j.reqs||[]).map(r=>Object.assign({},r,{by:r.by||'agent',status:r.status||'pending'})).concat(loc);this.ver=+j.v||1;this.closings=j.closings||[];this.lock=j.lock||'';if(j.online!=null)this.online=j.online;this.onlineNames=j.onlineNames||null;this.agent=j.agent||'الوكيل';this.mode='api';this.user=j.role==='heir'&&j.me?j.me:null;this.docs=Array.isArray(j.docs)?j.docs:null;this.certs=Array.isArray(j.certs)?j.certs:null;if(j.idLogin!=null){this.idLogin=!!j.idLogin;this.idTokens=+j.idTokens||0;this.idPending=Array.isArray(j.idPending)?j.idPending:[];}this.pdocs=Array.isArray(j.pdocs)?j.pdocs:null;this.rcpts=j.rcpts&&typeof j.rcpts==='object'?j.rcpts:{};this.preqs=Array.isArray(j.preqs)?j.preqs:[];if(j.certCfg)this.certCfg=j.certCfg;if(j.users)this.users=j.users;this.backup=j.backup||null;this.upd=j.upd||null;this.sec=j.sec||null;if(this.user&&H[this.user.heir])setMe(this.user.heir);
     if(!fromCache){this.loadedAt=Date.now();saveCache(j);setTimeout(()=>{if(!state.certToast&&typeof certNewApproved==='function'&&certNewApproved()){state.certToast=1;toast('📜 تغيّرت حالة إحدى شهادات الدخل. راجعها من التقارير.');}},2500);if(prevIds)setTimeout(()=>newsToast(prevIds),0);}
     if(j.cfg)notif.cfg=j.cfg;
     this.groups=Array.isArray(j.groups)?j.groups:(j.cfg&&j.cfg.groups)||[];
@@ -4023,7 +4024,7 @@ V.reqs=()=>{
   const when=ms=>ms?fmtDT(new Date(ms)):'';
   const card=(r,forMe)=>{
     if(r.op==='close'){const c=r.tx||{},a=c.accts||{};
-      const st=r.status==='approved'?`<span class="stb ok">✓ معتمد</span>`:r.status==='rejected'?`<span class="stb no">✕ مرفوض</span>`:`<span class="stb wait">بانتظار ${forMe?'قرارك':other}</span>`;
+      const st=r.status==='approved'?`<span class="stb ok">✓ معتمد</span>`:r.status==='rejected'?`<span class="stb no">✕ مرفوض</span>`:`<span class="stb wait">بانتظار ${forMe?'قرارك':esc(other)}</span>`;
       const ln=k=>{const x=a[k]||{};return `<div>${ACCTS[k].short}: <span class="num">${fmt(x.close)}</span>${x.bank!==''&&x.bank!=null?` · البنك <span class="num">${fmt(x.bank)}</span> · ${Math.abs(+x.diff||0)<1?'✓ مطابق':'فرق <span class="num">'+fmt(x.diff)+'</span>'}`:' · لم يُسجَّل رصيد البنك'}</div>`;};
       return `<div class="card reqc st-${esc(r.status)}"><div class="reqh"><b>إقفال سنة ${esc(c.year)}${c.trial?' (تجريبي)':''}</b>${st}</div>
         <div class="m reqm">${esc(r.byName||'')} · ${esc(when(r.at))} · حتى ${esc(dShort(c.date))}</div>
@@ -4035,7 +4036,7 @@ V.reqs=()=>{
     const label=r.op==='del'?'حذف حركة':isEdit?'تعديل حركة':'إضافة '+(t?KIND[t.kind]:'');
     const lines=t?txLines(t):['الحركة لم تعد موجودة'];
     const was=r.op!=='del'&&r.status==='pending'&&old&&+old.amount!==+(t&&t.amount)?`<div class="m" style="color:var(--muted);font-size:13px">المبلغ الحالي قبل التعديل: <span class="num">${fmt(old.amount)}</span></div>`:'';
-    const st=r.status==='approved'?`<span class="stb ok">✓ معتمد</span>`:r.status==='rejected'?`<span class="stb no">✕ مرفوض</span>`:`<span class="stb wait">بانتظار ${forMe?'قرارك':other}</span>`;
+    const st=r.status==='approved'?`<span class="stb ok">✓ معتمد</span>`:r.status==='rejected'?`<span class="stb no">✕ مرفوض</span>`:`<span class="stb wait">بانتظار ${forMe?'قرارك':esc(other)}</span>`;
     const btns=r.local?`<span class="stb wait" style="margin:auto">⏳ جاري الإرسال…</span>`:forMe?`<button class="mbtn gold" data-act="req-ok" data-id="${esc(r.rid)}"><span class="l">${store.canWrite?'اعتماد':'موافقة'}</span></button><button class="ghost" data-act="req-no" data-id="${esc(r.rid)}">رفض</button>`
       :`<button class="ghost" data-act="req-dismiss" data-id="${esc(r.rid)}">${r.status==='pending'?'إلغاء الطلب':'إزالة من القائمة'}</button>`;
     return `<div class="card reqc st-${esc(r.status)}"><div class="reqh"><b>${esc(label)}</b>${st}</div>
@@ -4434,7 +4435,7 @@ V.userform=()=>{
   ${f.heir==='none'?'':`<p class="note" style="margin-top:2px">${f.scope==='own'?'يرى استلاماته ونصيبه من الرصيد، وحركات الحسابين دون مبالغ بقية الورثة.':'يرى التطبيق كاملاً مثل الرقم العام للورثة (عرض فقط)، ويظهر اسمه في النشاط.'}</p>`}
   <label class="k">الرقم السري</label>
   <div class="seg${f.id?' seg3':''}">${f.id?`<button data-uf-pin="keep" aria-pressed="${f.pinMode==='keep'}">نفس رقمه</button>`:''}<button data-uf-pin="auto" aria-pressed="${f.pinMode==='auto'}">${f.id?'رقم جديد':'رقم تلقائي'}</button><button data-uf-pin="manual" aria-pressed="${f.pinMode==='manual'}">أكتبه بنفسي</button></div>
-  ${f.pinMode==='manual'?`<input id="uf_pin" inputmode="numeric" pattern="[0-9]*" maxlength="12" value="${esc(f.pin)}" placeholder="من 4 إلى 12 رقماً" autocomplete="off" style="direction:ltr;text-align:right;letter-spacing:.2em">`
+  ${f.pinMode==='manual'?`<input id="uf_pin" inputmode="numeric" pattern="[0-9]*" maxlength="12" value="${esc(f.pin)}" placeholder="من 6 إلى 12 رقماً" autocomplete="off" style="direction:ltr;text-align:right;letter-spacing:.2em">`
     :f.pinMode==='auto'?`<p class="note" style="margin-top:2px">يمنحه التطبيق رقماً من 6 أرقام، يظهر لك مرة واحدة بعد الحفظ لترسله إليه.</p>`:`<p class="note" style="margin-top:2px">يبقى الرقم كما هو.</p>`}
   ${f.id?`<button class="toggle" role="switch" aria-checked="${f.off}" data-act="uf-off" style="margin-top:12px"><span>إيقاف المستخدم<small>لا يستطيع الدخول حتى تعيد تفعيله</small></span><span class="sw"></span></button>`:''}
   <div class="err" id="ufErr"></div>
@@ -4485,7 +4486,7 @@ async function userAction(act,b){
     if(!f.heir){err.textContent='اختر الوريث، أو "مستخدم عام".';return;}
     const name=(f.name.trim()||(H[f.heir]&&H[f.heir].n)||'').slice(0,60);
     if(!name){err.textContent='اكتب اسم المستخدم.';return;}
-    if(f.pinMode==='manual'&&!/^\d{4,12}$/.test(f.pin.trim())){err.textContent='يجب أن يتكوّن الرقم السري من أرقام فقط، من 4 إلى 12 رقماً.';return;}
+    if(f.pinMode==='manual'&&!/^\d{6,12}$/.test(f.pin.trim())){err.textContent='يجب أن يتكوّن الرقم السري من أرقام فقط، من 6 إلى 12 رقماً.';return;}
     const user={id:f.id||('u'+Date.now().toString(36)),name,heir:f.heir==='none'?'':f.heir,scope:f.heir==='none'?'all':f.scope,off:!!f.off};
     if(f.pinMode==='manual')user.pin=f.pin.trim();if(f.pinMode==='auto'&&f.id)user.regen=true;
     const done=busy(f.id?'جاري حفظ التعديل…':'جاري إضافة المستخدم…');
@@ -4712,7 +4713,7 @@ function propSelect(f){
 }
 const propCard=p=>{
   const s=propStats(p.id),dl=[['رقم الأرض',p.plot,1],['المساحة',+p.area>0?`<span class="num">${(+p.area).toLocaleString('en-US')}</span> م²`:'',0,1],['الاستخدام',p.use],['عنوان القسيمة',p.addr,1],['تاريخ التخصيص',/^\d{4}\/\d{2}\/\d{2}$/.test(p.date||'')?fmtDT(p.date.replace(/\//g,'-')):p.date],['المصدر',p.src]]
-    .filter(x=>x[1]).map(([k,v,num,raw])=>`<dt>${k}</dt><dd${num?' class="num"':''}>${raw?v:esc(v)}</dd>`).join('');
+    .filter(x=>x[1]).map(([k,v,num,raw])=>`<dt>${esc(k)}</dt><dd${num?' class="num"':''}>${raw?v:esc(v)}</dd>`).join('');
   return `<div class="card prop">
   <div class="prop-h"><div><h4>${esc(p.name)}${newsTag('p:'+p.id)}</h4><div class="m">${p.where?esc(p.where)+' · ':''}${ACCTS[p.acct].name}${p.builtin?'':' · <span class="tag">مضاف</span>'}</div></div>
   ${store.canWrite&&!p.hidden?`<button class="iconbtn prop-ed" data-act="prop-edit" data-id="${esc(p.id)}" aria-label="تعديل ${esc(p.name)}">${I.edit||'✎'}</button>`:''}</div>
@@ -4805,7 +4806,7 @@ V.pdoc=({id,type})=>{
       :st.until?`<div class="doc-warn okk">✅ ${T.a} صالح حتى ${esc(fmtDT(st.until))} · باقٍ ${daysTxt(st.left)}. يمكنك عرضه وتنزيله الآن.</div>`:'';
     const dl=[[d.dateKind||'تاريخ المستند',fmtDT(d.date)],['مدة الصلاحية',pdocValidTxt(d)?pdocValidTxt(d)+' ('+(d.vsrc==='doc'?'مذكورة في المستند':d.vsrc==='manual'?'حددها المدير':'المدة المعتادة')+')':'بدون مدة'],['صالح حتى',st.until?fmtDT(st.until):''],['رقم الأرض',d.plot,1]].filter(x=>x[1]);
     main=`<div class="card doc pdoccard ${st.k}"><div class="doc-h"><span class="doc-ic">${PDOC_IC[t]}</span><div><h4>${T.n}${pdocIsNew(d)?' <span class="ntag">جديد</span>':''}</h4><div class="m">${esc(p.name)}</div></div>${pdocPill(d)}</div>
-      ${msg}${qLine}<dl>${dl.map(([k,v,num])=>`<dt>${k}</dt><dd${num?' class="num"':''}>${esc(v)}</dd>`).join('')}</dl>
+      ${msg}${qLine}<dl>${dl.map(([k,v,num])=>`<dt>${esc(k)}</dt><dd${num?' class="num"':''}>${esc(v)}</dd>`).join('')}</dl>
       <div class="m doc-by">${d.mime==='application/pdf'?'ملف PDF':'صورة'} · رفعه ${esc(d.by||'المدير')}${d.updatedAt?' · '+esc(fmtDT(new Date(+d.updatedAt))):''}</div>
       <div class="actions"><button class="${st.k==='exp'?'ghost':'primary'}" data-act="pdoc-view" data-id="${esc(d.id)}">عرض وتنزيل ${T.a}</button>${store.canWrite?up(st.k==='exp'||q?'رفع نسخة جديدة':'تحديث',st.k==='exp'||q?'primary docup-main':'ghost'):(q?'':`<button class="${st.k==='exp'?'primary':'ghost'}" data-act="pdoc-req" data-id="${esc(p.id)}" data-type="${t}">طلب ${T.s} جديد</button>`)}</div>
       ${store.canWrite?`<div class="doc-more"><button class="linkbtn" data-act="pdoc-valid" data-id="${esc(d.id)}">تعديل التاريخ أو المدة</button>${qMore}<button class="linkbtn neg" data-act="pdoc-del" data-id="${esc(d.id)}">حذف</button></div>`:qMore?`<div class="doc-more">${qMore}</div>`:''}</div>`;
@@ -5400,6 +5401,7 @@ V.settings=()=>({title:'الإعدادات',html:`
   ${feat('priv')?`<h3 class="sec">المصاريف الخاصة</h3>
   <button class="mbtn" data-go="grps"><span class="l"><span class="ic">🐪</span><span>مجموعات المصاريف الخاصة<small class="msub">${grpList().length?grpList().map(g=>esc(g.name)).join('، '):'مثل «أصحاب الإبل»'}</small></span></span>${I.chev}</button>`:''}`:''}
   ${bioSettings()}
+  ${secCard()}
   ${idlCard()}
   <h3 class="sec">التنقل والتعديل</h3>
   <div class="card">
@@ -5473,7 +5475,7 @@ V.offline=()=>({title:'وريث',html:`<div class="gate"><div class="gmark">${ma
    التطبيق يقرأ رقم الهوية وتاريخ الانتهاء (من الرمز اللي خلف الهوية أو من الوجه الأمامي أو من ملف الهوية الرقمية)،
    والخادم يطابقهم مع الهوية اللي أدرجها المدير للوريث. إذا تطابقت يدخل الوريث على حسابه الشخصي. */
 const ID_ERR={id_off:'الدخول بالهوية موقوف حالياً. ادخل بالرقم السري.',id_read:'تعذّرت قراءة رقم الهوية وتاريخ الانتهاء بوضوح.',
-  id_unknown:'هذه الهوية غير مدرجة في التطبيق. اطلب من المدير إدراج هويتك.',id_mismatch:'تاريخ الانتهاء في الصورة يختلف عن المسجّل لهذه الهوية. صوّر هويتك الحالية (الأحدث).',
+  id_unknown:'هذه الهوية غير مدرجة في التطبيق. اطلب من المدير إدراج هويتك.',id_mismatch:'بيانات الهوية في الصورة لا تطابق هوية مدرجة في التطبيق. صوّر هويتك الحالية (الأحدث) بوضوح، وإن تكرر فاطلب من المدير إدراجها.',
   id_expired:'الهوية منتهية. جدّد الهوية، أو ادخل بالرقم السري.',id_nouser:'هويتك مدرجة، لكن ليس لديك حساب شخصي في التطبيق حتى الآن. اطلب من المدير إنشاء حساب لك.',
   id_user_off:'حسابك في التطبيق موقوف. تواصل مع المدير.',
   id_name:'الاسم المكتوب في الهوية لا يطابق اسم الوريث المسجّلة له. تأكد أنك صوّرت هويتك أنت.'};
@@ -5529,6 +5531,18 @@ function idPendCard(){
     ${L.map(x=>`<div class="preqrow"><div><b>${esc(x.name)}</b><div class="m">تطابقت هويته · ${esc(fmtDT(new Date(x.at)))} · جهاز ${esc(x.dev)}</div></div>
       <div class="idpbtns"><button class="primary sm" data-act="idl-ok" data-k="${esc(x.k)}" data-name="${esc(x.name)}" data-heir="${esc(x.heir||'')}">موافقة</button><button class="ghost sm" data-act="idl-no" data-k="${esc(x.k)}" data-name="${esc(x.name)}">رفض</button></div></div>`).join('')}
     <p class="m" style="margin-top:8px">وافق فقط إذا كنت متأكداً أن الوريث نفسه هو من يدخل الآن (مثلاً تواصل معك). بعد الموافقة يدخل من هذا الجهاز دون موافقة أخرى.</p></div>`;
+}
+/* المدير: حالة الأمان. تظهر فقط إذا كان الدخول مقفلاً على الأجهزة الجديدة، أو كانت الأرقام السرية الرئيسية ضعيفة */
+function secCard(){
+  const s=store.sec;if(!store.canWrite||!s)return '';
+  const locked=+s.until>Date.now(),bad=!!(s.weak||s.same);
+  if(!locked&&!bad)return '';
+  const ps='font-size:13px;color:var(--muted);margin:0 0 8px;line-height:1.8';
+  return `<h3 class="sec">الأمان</h3><div class="card">
+    ${locked?`<p class="m" style="${ps}">🔒 وصلت إلى التطبيق محاولات دخول كثيرة بأرقام خاطئة، فأُوقف دخول الأجهزة الجديدة حتى <b>${esc(fmtDT(new Date(+s.until),true))}</b>. الأجهزة التي دخل منها أصحابها خلال آخر 30 يوماً تعمل كالمعتاد.</p>
+    <div class="actions"><button class="ghost" data-act="idl-unlock">فك قفل الدخول</button></div>`:''}
+    ${bad?`<p class="m" style="${ps}${locked?';margin-top:10px':''}">⚠️ ${s.same?'بعض الأرقام السرية الرئيسية (المدير، الوكيل، المشاهدة) متشابهة':''}${s.same&&s.weak?'، و':''}${s.weak?'أحد الأرقام السرية الرئيسية أقصر من 6 أرقام':''}. اجعل كل رقم مختلفاً عن غيره ومن 6 أرقام أو أكثر (والأفضل 8 لرقم المدير) من ملف «الأرقام» في Apps Script.</p>`:''}
+  </div>`;
 }
 /* المدير: إعداد الدخول بالهوية */
 function idlCard(){
@@ -5635,6 +5649,10 @@ async function idlActs(act,b){
     if(act==='idl-no'&&!await ask('رفض الجهاز',''+nm+' لن يستطيع الدخول من هذا الجهاز. يمكنه إرسال طلب آخر لاحقاً.','رفض'))return true;
     const done=busy('لحظة…');
     try{const r=await api('id-admin',{k:b.dataset.k,approve:act==='idl-ok'});done();store.idTokens=r.idTokens;store.idPending=r.idPending||[];render();toast(act==='idl-ok'?'✓ وافقت، و'+nm+' سيدخل الآن':'تم الرفض');if(act==='idl-ok')setTimeout(()=>pinOffer(b.dataset.heir,nm),500);}
+    catch(e){done();toast('لم يتم: '+apiErr(e));}return true;}
+  if(act==='idl-unlock'){   // فك قفل الدخول العام (بطاقة الأمان)
+    const done=busy('لحظة…');
+    try{const r=await api('sec-unlock',{});done();store.sec=r.sec||null;render();toast('فُكّ قفل الدخول');}
     catch(e){done();toast('لم يتم: '+apiErr(e));}return true;}
   if(act==='idl-toggle'||act==='idl-revoke'){
     if(act==='idl-revoke'&&!await ask('إخراج كل الأجهزة','سيخرج كل من دخل بالهوية، وسيحتاجون إلى تصوير هوياتهم مرة أخرى.','إخراج'))return true;
@@ -6070,7 +6088,21 @@ function saveDraft(){try{localStorage.setItem(CDRAFT,JSON.stringify(cdraft))}cat
 /* ---------- قراءة كشف البنك ---------- */
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFJS_W='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-function loadScript(src){if(loadScript.c[src])return loadScript.c[src];return loadScript.c[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete loadScript.c[src];rej(new Error('تعذّر تحميل أداة القراءة. تأكد من الاتصال بالإنترنت.'));};document.head.appendChild(s);});}
+/* أمان: بصمة كل ملف خارجي (SRI). إذا تغيّر الملف في مصدره ولو حرفاً واحداً يرفض المتصفح تشغيله */
+const SRI={[TESS]:'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F',
+  [PDFJS]:'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e',
+  [PDFJS_W]:'sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2'};
+/* عامل قراءة PDF: يُجلب مع فحص بصمته ثم يُشغَّل من النسخة المفحوصة نفسها */
+async function pdfWorkerSrc(){
+  if(!pdfWorkerSrc.u){
+    let r;try{r=await fetch(PDFJS_W,{integrity:SRI[PDFJS_W]});}catch(e){r=null;}
+    if(!r||!r.ok)throw new Error('تعذّر تحميل أداة القراءة. تأكد من الاتصال بالإنترنت.');
+    pdfWorkerSrc.u=URL.createObjectURL(new Blob([await r.blob()],{type:'text/javascript'}));
+  }
+  return pdfWorkerSrc.u;
+}
+/* أمان: isEvalSupported:false يمنع قارئ PDF من تنفيذ أي كود قادم من داخل الملف (ثغرة CVE-2024-4367 في ملفات PDF الخبيثة) */
+function loadScript(src){if(loadScript.c[src])return loadScript.c[src];return loadScript.c[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;if(SRI[src]){s.integrity=SRI[src];s.crossOrigin='anonymous';}s.onload=res;s.onerror=()=>{delete loadScript.c[src];rej(new Error('تعذّر تحميل أداة القراءة. تأكد من الاتصال بالإنترنت.'));};document.head.appendChild(s);});}
 loadScript.c={};
 let ocrProg=()=>{};
 async function ocrLines(img,prog){
@@ -6080,8 +6112,8 @@ async function ocrLines(img,prog){
   return String(data.text||'').split('\n').map(s=>s.trim()).filter(Boolean);
 }
 async function pdfLines(file,prog){
-  await loadScript(PDFJS);const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=PDFJS_W;
-  const doc=await L.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  await loadScript(PDFJS);const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=await pdfWorkerSrc();
+  const doc=await L.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
   let lines=[],chars=0;
   for(let p=1;p<=doc.numPages;p++){
     prog('قراءة الصفحة '+p+' من '+doc.numPages);
@@ -6325,7 +6357,7 @@ function trackView(t,title){if(store.mode!=='api')return;const key=t.v+'|'+(t.id
 function trackBeacon(){
   if(!TRACK.q.length||!auth.url||!auth.pin||store.mode!=='api')return;
   try{const q=JSON.stringify(Object.assign({action:'track',pin:auth.pin,dev:DEV},trackPayload()));
-    fetch(auth.url+'?q='+encodeURIComponent(q),{method:'GET',keepalive:true,mode:'no-cors',cache:'no-store'}).catch(()=>{});}catch(e){}
+    fetch(auth.url,{method:'POST',keepalive:true,mode:'no-cors',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:q}).catch(()=>{});}catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{
   if(store.mode!=='api')return;
@@ -7324,7 +7356,7 @@ V.docone=({id,type})=>{
     const dl=[['تاريخ الانتهاء',d.noExp?'بدون تاريخ انتهاء':docDate(d.expiry)],['تاريخ الإصدار',docDate(d.issue)],['رقم المستند',d.no,1],['الاسم',H[d.heir].full||H[d.heir].n]].filter(x=>x[1]);
     return `<div class="card doc ${st}"><div class="doc-h"><span class="doc-ic">${DOC_IC[t]()}</span><div><h4>${DOC_T[t].n}${docIsNew(d)?' <span class="ntag">جديد</span>':''}</h4><div class="m">${esc(docLeft(n))}</div></div>${docPill(d)}</div>
       ${st==='exp'?`<div class="doc-warn exp">⛔ هذه الوثيقة منتهية. جدّدها وصوّر الوثيقة الجديدة.</div>`:st==='soon'?`<div class="doc-warn soon">⚠️ تنتهي ${n===0?'اليوم':'بعد '+n+' يوم'}. لا تنسَ تجديدها.</div>`:''}
-      <dl>${dl.map(([k,v,num])=>`<dt>${k}</dt><dd${num?' class="num"':''}>${esc(v)}</dd>`).join('')}</dl>
+      <dl>${dl.map(([k,v,num])=>`<dt>${esc(k)}</dt><dd${num?' class="num"':''}>${esc(v)}</dd>`).join('')}</dl>
       <div class="m doc-by">${d.src==='ocr'?'التاريخ مقروء من المستند':'التاريخ مكتوب يدوياً'} · أضافه ${esc(d.by||'')}${d.updatedAt?' · '+esc(fmtDT(new Date(+d.updatedAt))):''}</div>
       <div class="actions"><button class="ghost" data-act="doc-view" data-id="${esc(d.id)}">عرض المستند${d.pages>1?' ('+d.pages+')':''}</button>${up(st==='ok'?'تحديث':'تجديد',st==='ok'?'ghost':'primary docup-main')}</div>
       <div class="doc-more"><button class="linkbtn" data-act="doc-edit" data-id="${esc(d.id)}">تعديل البيانات</button><button class="linkbtn neg" data-act="doc-del" data-id="${esc(d.id)}">حذف</button></div></div>`;
@@ -7364,8 +7396,8 @@ function cvPrep(c,minW){const k=Math.min(3,Math.max(1,(minW||2000)/c.width)),o=d
    o.max: أكثر عدد صفحات، o.ocr: كم صفحة نقرأها بدقة عالية، o.imgs: نحتاج صور كل الصفحات للحفظ */
 const DOC_MAXP=t=>t==='family'?20:6;
 async function pdfDoc(u8,prog,o){
-  o=o||{};await loadScript(PDFJS);const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=PDFJS_W;
-  const doc=await L.getDocument({data:u8.slice()}).promise,lines=[],cvs=[],imgs=[];
+  o=o||{};await loadScript(PDFJS);const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=await pdfWorkerSrc();
+  const doc=await L.getDocument({data:u8.slice(),isEvalSupported:false}).promise,lines=[],cvs=[],imgs=[];
   const N=Math.min(doc.numPages,o.max||4),ocrN=o.ocr==null?N:o.ocr;
   const draw=async(pg,maxSide)=>{const v1=pg.getViewport({scale:1}),sc=Math.min(5,maxSide/Math.max(v1.width,v1.height)),vp=pg.getViewport({scale:sc}),cv=document.createElement('canvas');
     cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
@@ -7604,8 +7636,8 @@ async function pagesView(pages,nm,done){
   const imgs=[],blobs=[];
   try{for(const p of pages||[]){
       const bin=atob(p.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);blobs.push(new Blob([u8],{type:p.mime}));
-      if(p.mime==='application/pdf'){await loadScript(PDFJS);const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=PDFJS_W;
-        const doc=await L.getDocument({data:u8}).promise;
+      if(p.mime==='application/pdf'){await loadScript(PDFJS);const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=await pdfWorkerSrc();
+        const doc=await L.getDocument({data:u8,isEvalSupported:false}).promise;
         for(let k=1;k<=Math.min(doc.numPages,30);k++){const pg=await doc.getPage(k),vp=pg.getViewport({scale:doc.numPages>6?1.5:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
           await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;imgs.push(cv.toDataURL('image/jpeg',.88));}}
       else imgs.push('data:'+p.mime+';base64,'+p.data);}}
@@ -7614,7 +7646,7 @@ async function pagesView(pages,nm,done){
   const bg=document.createElement('div');bg.className='modal-bg docviewbg';
   bg.innerHTML=`<div class="modal sheet docview" role="dialog" aria-modal="true" aria-labelledby="dvT"><div class="sheet-grip"></div>
     <div class="hc-head"><h4 id="dvT">${esc(nm)}</h4><button class="zreset num" data-zr hidden aria-label="رجوع للحجم العادي">100%</button><button class="iconbtn hc-x" data-dv="close" aria-label="إغلاق">✕</button></div>
-    <div class="hc-vp"><div class="hc-sizer"><div class="hc-body">${imgs.map((s,i)=>`<img class="dv-img" src="${s}" alt="${esc(nm)} صفحة ${i+1}">`).join('')}</div></div></div>
+    <div class="hc-vp"><div class="hc-sizer"><div class="hc-body">${imgs.map((s,i)=>`<img class="dv-img" src="${esc(s)}" alt="${esc(nm)} صفحة ${i+1}">`).join('')}</div></div></div>
     <div class="actions"><button class="ghost" data-dv="save">حفظ نسخة</button><button class="ghost" data-dv="close">إغلاق</button></div></div>`;
   const close=()=>{bg.remove();document.removeEventListener('keydown',onKey);};
   const onKey=e=>{if(e.key==='Escape')close();};
