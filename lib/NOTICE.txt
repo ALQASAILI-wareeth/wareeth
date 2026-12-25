@@ -1,0 +1,20 @@
+Third-party libraries served from this folder (unmodified copies from the npm registry)
+
+pdf.min.js, pdf.worker.min.js
+  pdfjs-dist 3.11.174 (build/) - Mozilla PDF.js - Apache License 2.0
+  https://github.com/mozilla/pdf.js
+
+tesseract.min.js, worker.min.js
+  tesseract.js 5.1.1 (dist/) - Apache License 2.0
+  https://github.com/naptha/tesseract.js
+
+tesseract-core-simd-lstm.wasm.js, tesseract-core-lstm.wasm.js
+  tesseract.js-core 5.1.1 - Apache License 2.0
+  https://github.com/naptha/tesseract.js-core
+
+eng.traineddata.gz, ara.traineddata.gz
+  @tesseract.js-data/eng 1.0.0 and @tesseract.js-data/ara 1.0.0 (4.0.0_best_int)
+  Tesseract OCR language data - Apache License 2.0
+  https://github.com/tesseract-ocr/tessdata_best
+
+The Apache License 2.0 text: https://www.apache.org/licenses/LICENSE-2.0

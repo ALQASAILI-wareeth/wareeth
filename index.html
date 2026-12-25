@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl" data-theme="navy">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:; child-src 'self' blob:; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>وريث</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3450,7 +3452,7 @@ const state={txs:[],stack:[{v:'home'}],form:null};
 const LS='wareeth-v2';
 let assetsApi=null,downloadsApi={save:async({filename,data})=>{const b=new Blob([data],{type:'text/csv;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}};
 const HAS_CLAUDE=false;
-const APP_VER='13.36';
+const APP_VER='13.37';
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ===== الاتصال بالخادم (Google Apps Script) ===== */
 const AUTH='wareeth-auth';
@@ -3596,6 +3598,22 @@ function normTx(t){
   }
   return broken;
 }
+/* الرقم المحفوظ لم يعد صالحاً (غيّره المدير، أو أُوقف الحساب): يخرج التطبيق إلى صفحة الدخول ولا يبقى على الجهاز شيء من البيانات */
+function authLost(e){
+  clearCache();auth.pin='';auth.viaId=false;saveAuth();
+  Object.assign(store,{mode:'login',canWrite:false,isAgent:false,role:null,ver:0,user:null,users:null,pinFails:0});
+  state.txs=[];state.reqs=[];state.form=null;state.loginErr=apiErr(e);state.stack=[{v:'home'}];
+  document.querySelectorAll('.modal-bg').forEach(x=>x.remove());
+  render();
+}
+/* التحديث التلقائي في الخلفية */
+function bgRefresh(){
+  store.refresh(false,true).then(()=>{store.pinFails=0;}).catch(e=>{
+    if(!e||e.error!=='pin')return;
+    store.pinFails=(store.pinFails||0)+1;
+    if(store.pinFails>=2&&store.mode==='api'&&!isForm())authLost(e);
+  });
+}
 const scroller=document.getElementById('scroller');
 function scrollTop0(){if(scroller)scroller.scrollTop=0;}
 function syncBars(){const hd=document.querySelector('header.bar'),nv=document.querySelector('nav.tabs'),r=document.documentElement.style;
@@ -3610,10 +3628,10 @@ const store={
     trackEv('open');
     const c=loadCache();
     if(c){try{this.apply(c,true);render();setTimeout(()=>askWho(),800);
-      this.refresh().catch(e=>{if(e&&(e.error==='pin'||e.error==='locked')){clearCache();this.mode='login';auth.pin='';saveAuth();state.loginErr=apiErr(e);render();}else toast('تعذّر تحديث البيانات الآن: '+apiErr(e));});
+      this.refresh().catch(e=>{if(e&&e.error==='pin')authLost(e);else toast('تعذّر تحديث البيانات الآن: '+apiErr(e));});
       return;}catch(e){clearCache();}}
     this.mode='loading';render();
-    try{await this.refresh(true);setTimeout(()=>askWho(),600);}catch(e){if(e&&(e.error==='pin'||e.error==='locked')){this.mode='login';auth.pin='';saveAuth();state.loginErr=apiErr(e);}else{this.mode='offline';state.loginErr=apiErr(e);}render();}
+    try{await this.refresh(true);setTimeout(()=>askWho(),600);}catch(e){if(e&&e.error==='pin'){this.mode='login';auth.pin='';saveAuth();state.loginErr=apiErr(e);}else{this.mode='offline';state.loginErr=apiErr(e);}render();}
   },
   apply(j,fromCache){
     const prevIds=!fromCache&&this.loadedAt&&NEWS.base?new Set(state.txs.map(t=>t.id)):null;
@@ -3700,7 +3718,7 @@ const store={
     catch(e){ids.forEach(id=>delete P[id]);state.txs=prev;render();throw e;}
   }
 };
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&store.mode==='api'&&Date.now()-store.loadedAt>15000)store.refresh(false,true).catch(()=>{});});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&store.mode==='api'&&Date.now()-store.loadedAt>15000)bgRefresh();});
 /* التحديث التلقائي للتطبيق: عند فتحه أو الرجوع إليه (مرة كل 5 دقائق على الأكثر) يسأل GitHub عن رقم آخر إصدار،
    فإن كان أحدث أعاد تحميل الصفحة بالإصدار الجديد. لا يُعيد التحميل أثناء تعبئة نموذج. */
 let verChkAt=0;
@@ -3714,7 +3732,7 @@ async function checkAppVer(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkAppVer();});
 setTimeout(checkAppVer,4000);
-setInterval(()=>{if(document.visibilityState==='visible'&&store.mode==='api'&&!isForm()&&navigator.onLine!==false){store.refresh(false,true).catch(()=>{});if(cur().v==='activity'||cur().v==='actperson'||cur().v==='actold')loadActivity(true);}},30000);
+setInterval(()=>{if(document.visibilityState==='visible'&&store.mode==='api'&&!isForm()&&navigator.onLine!==false){bgRefresh();if(cur().v==='activity'||cur().v==='actperson'||cur().v==='actold')loadActivity(true);}},30000);
 function dataSig(j){const s=JSON.stringify([j.txs,j.reqs,j.closings,j.lock,j.cfg,j.docs,j.certs,j.certCfg,j.groups,j.feat,j.items]);let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return s.length+':'+h;}
 function softRender(keep){
   if(!keep){render();return;}
@@ -3729,6 +3747,11 @@ const CACHE='wareeth-cache';
 function saveCache(j){try{localStorage.setItem(CACHE,JSON.stringify({url:auth.url,at:Date.now(),j}));}catch(e){}}
 function loadCache(){try{const c=JSON.parse(localStorage.getItem(CACHE)||'null');return c&&c.url===auth.url&&c.j&&c.j.ok?c.j:null;}catch(e){return null;}}
 function clearCache(){try{localStorage.removeItem(CACHE);}catch(e){}}
+/* أمان: عند الخروج الكامل لا يبقى على الجهاز شيء من البيانات: نسخة «الجديد منذ آخر زيارة» (فيها الحركات مختصرة) ومسودة الإقفال */
+function wipeLocal(){
+  try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.indexOf('wareeth-seen:')===0||k===CDRAFT))ks.push(k);}ks.forEach(k=>localStorage.removeItem(k));}catch(e){}
+  try{Object.keys(cdraft).forEach(k=>delete cdraft[k]);cdraft.bank={};}catch(e){}
+}
 const ME='wareeth-me';
 const getMe=()=>{try{return localStorage.getItem(ME)}catch(e){return null}};
 const setMe=v=>{try{v?localStorage.setItem(ME,v):localStorage.removeItem(ME)}catch(e){}};
@@ -3975,7 +3998,7 @@ V.reqs=()=>{
       const ln=k=>{const x=a[k]||{};return `<div>${ACCTS[k].short}: <span class="num">${fmt(x.close)}</span>${x.bank!==''&&x.bank!=null?` · البنك <span class="num">${fmt(x.bank)}</span> · ${Math.abs(+x.diff||0)<1?'✓ مطابق':'فرق <span class="num">'+fmt(x.diff)+'</span>'}`:' · لم يُسجَّل رصيد البنك'}</div>`;};
       return `<div class="card reqc st-${esc(r.status)}"><div class="reqh"><b>إقفال سنة ${esc(c.year)}${c.trial?' (تجريبي)':''}</b>${st}</div>
         <div class="m reqm">${esc(r.byName||'')} · ${esc(when(r.at))} · حتى ${esc(dShort(c.date))}</div>
-        <div class="reql">${ln('bld')}${ln('farm')}<div>الإجمالي: <b class="num">${fmt(c.total)}</b></div>${c.pending?`<div style="color:var(--neg)">⚠️ كانت هناك ${c.pending} طلبات حركات معلّقة وقت الإعداد</div>`:''}${c.note?`<div>ملحوظة: ${esc(c.note)}</div>`:''}</div>
+        <div class="reql">${ln('bld')}${ln('farm')}<div>الإجمالي: <b class="num">${fmt(c.total)}</b></div>${c.pending?`<div style="color:var(--neg)">⚠️ كانت هناك ${esc(c.pending)} طلبات حركات معلّقة وقت الإعداد</div>`:''}${c.note?`<div>ملحوظة: ${esc(c.note)}</div>`:''}</div>
         <div class="actions"><button class="ghost" data-act="close-pdf-req" data-id="${esc(r.rid)}">معاينة PDF</button></div>
         <div class="actions">${forMe?`<button class="mbtn gold" data-act="req-ok" data-id="${esc(r.rid)}"><span class="l">اعتماد الإقفال</span></button><button class="ghost" data-act="req-no" data-id="${esc(r.rid)}">رفض</button>`:`<button class="ghost" data-act="req-dismiss" data-id="${esc(r.rid)}">${r.status==='pending'?'إلغاء الطلب':'إزالة من القائمة'}</button>`}</div></div>`;}
     const old=state.txs.find(x=>x.id===r.id),t=r.op==='del'?old:r.tx;
@@ -4638,7 +4661,7 @@ function applyProps(list){
   list=Array.isArray(list)?list:[];store.propsRaw=list;
   const ov={};list.forEach(p=>{if(p&&p.id)ov[p.id]=p;});
   const fill=(b,o)=>{const x=Object.assign({},b);['name','acct','plot','where','use','addr','date','src'].forEach(k=>{if(o[k]!=null&&String(o[k]).trim()!=='')x[k]=String(o[k]);});
-    if(+o.area>0)x.area=+o.area;if(o.shares)x.shares=o.shares;x.hidden=!!o.hidden;return x;};
+    if(+o.area>0)x.area=+o.area;if(o.shares&&typeof o.shares==='object'){const sh={};HEIRS.forEach(h=>{const v=+o.shares[h.id];if(isFinite(v))sh[h.id]=v;});x.shares=sh;}x.hidden=!!o.hidden;return x;};   // الحصص أرقام فقط
   const all=PROPS_BASE.map(b=>ov[b.id]?fill(Object.assign({},b,{builtin:true,own:true}),ov[b.id]):Object.assign({},b,{builtin:true,own:true}))
     .concat(list.filter(p=>p&&p.id&&!PROPS_BASE.some(b=>b.id===p.id)&&ACCTS[p.acct]).map(p=>fill({id:p.id,acct:p.acct,name:'',plot:'',where:'',area:0,use:'',addr:'',date:'',src:'',shares:ACCTS[p.acct].shares,own:!!p.shares},p)));
   all.forEach(p=>{if(!p.shares)p.shares=ACCTS[p.acct].shares;if(!p.builtin)p.own=!!(ov[p.id]&&ov[p.id].shares);});
@@ -5466,7 +5489,7 @@ async function idPoll(){
   idPoll.t=setTimeout(idPoll,8000);
 }
 V.idwait=()=>({title:'وريث',html:`<div class="gate"><div class="gmark">${markSvg}<span>WAREETH</span></div>
-  <div class="card idwait"><div class="ring"></div><h3>تم التحقق من هويتك ✓</h3>
+  <div class="card idwait"><div class="ring"></div><h3>طلبك عند المدير الآن</h3>
   <p>أهلاً <b>${esc(auth.idName||'')}</b>. هذا أول دخول من هذا الجهاز، لذا يجب أن يوافق عليه المدير. وصله إشعار، وبمجرد موافقته يُفتح التطبيق تلقائياً.</p>
   <p class="m">يمكنك إغلاق التطبيق والعودة إليه لاحقاً. بعد الموافقة لن تحتاج إلى موافقة أخرى على هذا الجهاز.</p></div>
   <button class="ghost" data-act="idw-cancel" style="margin-top:14px">إلغاء والرجوع للدخول</button>
@@ -5475,20 +5498,21 @@ V.idwait=()=>({title:'وريث',html:`<div class="gate"><div class="gmark">${mar
 function idPendCard(){
   const L=store.canWrite&&store.idPending||[];if(!L.length)return '';
   return `<div class="card preqcard idpend"><b>🪪 ${L.length===1?'جهاز جديد يطلب الدخول بالهوية':L.length+' أجهزة جديدة تطلب الدخول بالهوية'}</b>
-    ${L.map(x=>`<div class="preqrow"><div><b>${esc(x.name)}</b><div class="m">تطابقت هويته · ${esc(fmtDT(new Date(x.at)))} · جهاز ${esc(x.dev)}</div></div>
+    ${L.map(x=>`<div class="preqrow"><div><b>${esc(x.name)}</b><div class="m">أُدخل رقم هويته وتاريخ انتهائها · ${esc(fmtDT(new Date(x.at)))} · جهاز ${esc(x.dev)}</div></div>
       <div class="idpbtns"><button class="primary sm" data-act="idl-ok" data-k="${esc(x.k)}" data-name="${esc(x.name)}" data-heir="${esc(x.heir||'')}">موافقة</button><button class="ghost sm" data-act="idl-no" data-k="${esc(x.k)}" data-name="${esc(x.name)}">رفض</button></div></div>`).join('')}
-    <p class="m" style="margin-top:8px">وافق فقط إذا كنت متأكداً أن الوريث نفسه هو من يدخل الآن (مثلاً تواصل معك). بعد الموافقة يدخل من هذا الجهاز دون موافقة أخرى.</p></div>`;
+    <p class="m" style="margin-top:8px">وافق فقط إذا كنت متأكداً أن الوريث نفسه هو من يدخل الآن (مثلاً تواصل معك): التطبيق يطابق رقم الهوية وتاريخ انتهائها فقط، ولا يتحقق من الصورة نفسها. بعد الموافقة يدخل من هذا الجهاز دون موافقة أخرى.</p></div>`;
 }
 /* المدير: حالة الأمان. تظهر فقط إذا كان الدخول مقفلاً على الأجهزة الجديدة، أو كانت الأرقام السرية الرئيسية ضعيفة */
 function secCard(){
   const s=store.sec;if(!store.canWrite||!s)return '';
-  const locked=+s.until>Date.now(),bad=!!(s.weak||s.same);
-  if(!locked&&!bad)return '';
+  const locked=+s.until>Date.now(),bad=!!(s.weak||s.same),wu=Array.isArray(s.weakUsers)?s.weakUsers.filter(x=>typeof x==='string'&&x):[];
+  if(!locked&&!bad&&!wu.length)return '';
   const ps='font-size:13px;color:var(--muted);margin:0 0 8px;line-height:1.8';
   return `<h3 class="sec">الأمان</h3><div class="card">
     ${locked?`<p class="m" style="${ps}">🔒 وصلت إلى التطبيق محاولات دخول كثيرة بأرقام خاطئة، فأُوقف دخول الأجهزة الجديدة حتى <b>${esc(fmtDT(new Date(+s.until),true))}</b>. الأجهزة التي دخل منها أصحابها خلال آخر 30 يوماً تعمل كالمعتاد.</p>
     <div class="actions"><button class="ghost" data-act="idl-unlock">فك قفل الدخول</button></div>`:''}
     ${bad?`<p class="m" style="${ps}${locked?';margin-top:10px':''}">⚠️ ${s.same?'بعض الأرقام السرية الرئيسية (المدير، الوكيل، المشاهدة) متشابهة':''}${s.same&&s.weak?'، و':''}${s.weak?'أحد الأرقام السرية الرئيسية أقصر من 6 أرقام':''}. اجعل كل رقم مختلفاً عن غيره ومن 6 أرقام أو أكثر (والأفضل 8 لرقم المدير) من ملف «الأرقام» في Apps Script.</p>`:''}
+    ${wu.length?`<p class="m" style="${ps}${locked||bad?';margin-top:10px':''}">⚠️ أرقام شخصية أقصر من 6 أرقام: <b>${esc(wu.join('، '))}</b>. أصدِر لكل منهم رقماً جديداً من صفحة المستخدمين (الرقم الجديد من 6 أرقام).</p>`:''}
   </div>`;
 }
 /* المدير: إعداد الدخول بالهوية */
@@ -5593,6 +5617,7 @@ async function idlActs(act,b){
   if(act==='idw-cancel'){clearTimeout(idPoll.t);try{await api_('id-out',{});}catch(e){}auth.idPending=false;auth.pin='';auth.viaId=false;saveAuth();store.mode='login';state.loginErr='';render();return true;}
   if(act==='idl-ok'||act==='idl-no'){
     const nm=b.dataset.name||'';
+    if(act==='idl-ok'&&!await ask('موافقة على جهاز جديد','هل تأكدت أن '+nm+' نفسه هو من يطلب الدخول الآن؟ من يعرف رقم هويته وتاريخ انتهائها يستطيع إرسال هذا الطلب. بعد الموافقة يدخل هذا الجهاز إلى حسابه ومستنداته.','تأكدت، موافقة'))return true;
     if(act==='idl-no'&&!await ask('رفض الجهاز',''+nm+' لن يستطيع الدخول من هذا الجهاز. يمكنه إرسال طلب آخر لاحقاً.','رفض'))return true;
     const done=busy('لحظة…');
     try{const r=await api('id-admin',{k:b.dataset.k,approve:act==='idl-ok'});done();store.idTokens=r.idTokens;store.idPending=r.idPending||[];render();toast(act==='idl-ok'?'✓ وافقت، و'+nm+' سيدخل الآن':'تم الرفض');if(act==='idl-ok')setTimeout(()=>pinOffer(b.dataset.heir,nm),500);}
@@ -6033,33 +6058,24 @@ const cdraft=(()=>{try{return JSON.parse(localStorage.getItem(CDRAFT)||'{}')}cat
 function saveDraft(){try{localStorage.setItem(CDRAFT,JSON.stringify(cdraft))}catch(e){}}
 
 /* ---------- قراءة كشف البنك ---------- */
-const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFJS_W='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-/* أمان: بصمة كل ملف خارجي (SRI). إذا تغيّر الملف في مصدره ولو حرفاً واحداً يرفض المتصفح تشغيله */
-const SRI={[TESS]:'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F',
-  [PDFJS]:'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e',
-  [PDFJS_W]:'sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2'};
-/* عامل قراءة PDF: يُجلب مع فحص بصمته ثم يُشغَّل من النسخة المفحوصة نفسها */
-async function pdfWorkerSrc(){
-  if(!pdfWorkerSrc.u){
-    let r;try{r=await fetch(PDFJS_W,{integrity:SRI[PDFJS_W]});}catch(e){r=null;}
-    if(!r||!r.ok)throw new Error('تعذّر تحميل أداة القراءة. تأكد من الاتصال بالإنترنت.');
-    pdfWorkerSrc.u=URL.createObjectURL(new Blob([await r.blob()],{type:'text/javascript'}));
-  }
-  return pdfWorkerSrc.u;
-}
+/* أمان: مكتبات القراءة (ملفات PDF، وقراءة النص من صور الهويات والمستندات) تُحمَّل من موقع التطبيق نفسه فقط (مجلد lib)،
+   فلا يمرّ أي مستند ولا أي كود على موقع خارجي. النسخ: pdf.js 3.11.174 و tesseract.js 5.1.1 ونواتها وبيانات اللغتين */
+const PDFJS='lib/pdf.min.js',PDFJS_W='lib/pdf.worker.min.js';
+const TESS='lib/tesseract.min.js',TESS_OPT={workerPath:'lib/worker.min.js',corePath:'lib',langPath:'lib',workerBlobURL:false};
+/* أنواع الملفات التي يعرضها التطبيق أو يحفظها: صور و PDF فقط، مهما قال الخادم */
+const safeMime=m=>/^(application\/pdf|image\/(jpeg|png|webp))$/.test(String(m||''))?String(m):'image/jpeg';
 /* أمان: isEvalSupported:false يمنع قارئ PDF من تنفيذ أي كود قادم من داخل الملف (ثغرة CVE-2024-4367 في ملفات PDF الخبيثة) */
-function loadScript(src){if(loadScript.c[src])return loadScript.c[src];return loadScript.c[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;if(SRI[src]){s.integrity=SRI[src];s.crossOrigin='anonymous';}s.onload=res;s.onerror=()=>{delete loadScript.c[src];rej(new Error('تعذّر تحميل أداة القراءة. تأكد من الاتصال بالإنترنت.'));};document.head.appendChild(s);});}
+function loadScript(src){if(loadScript.c[src])return loadScript.c[src];return loadScript.c[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete loadScript.c[src];rej(new Error('تعذّر تحميل أداة القراءة. تأكد من الاتصال بالإنترنت.'));};document.head.appendChild(s);});}
 loadScript.c={};
 let ocrProg=()=>{};
 async function ocrLines(img,prog){
   await loadScript(TESS);ocrProg=prog;
-  if(!ocrLines.w)ocrLines.w=Tesseract.createWorker('eng+ara',1,{logger:m=>{if(m.status==='recognizing text')ocrProg('قراءة النص '+Math.round((m.progress||0)*100)+'%');else ocrProg('تجهيز أداة القراءة…');}});
+  if(!ocrLines.w)ocrLines.w=Tesseract.createWorker('eng+ara',1,{...TESS_OPT,logger:m=>{if(m.status==='recognizing text')ocrProg('قراءة النص '+Math.round((m.progress||0)*100)+'%');else ocrProg('تجهيز أداة القراءة…');}});
   const w=await ocrLines.w;const {data}=await w.recognize(img);
   return String(data.text||'').split('\n').map(s=>s.trim()).filter(Boolean);
 }
 async function pdfLines(file,prog){
-  await loadScript(PDFJS);const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=await pdfWorkerSrc();
+  await loadScript(PDFJS);const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=PDFJS_W;
   const doc=await L.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
   let lines=[],chars=0;
   for(let p=1;p<=doc.numPages;p++){
@@ -6274,13 +6290,15 @@ function closingPdf(c){
   const sum=f=>['bld','farm'].reduce((s,k)=>s+(+((a[k]||{})[f])||0),0);
   const tot=r2(sum('close'));
   const ra=calc(state.txs.filter(t=>String(t.date||'').slice(0,10)<=c.date));
-  const heirsRows=HEIRS.map(h=>[h.full||h.n,fmt((c.heirs||{})[h.id]||0),fmt((+((a.bld||{}).close)||0)*W.bld[h.id]+(+((a.farm||{}).close)||0)*W.farm[h.id]+ra.adj.bld[h.id]+ra.adj.farm[h.id])]);
+  const HL=ownOnly()?HEIRS.filter(h=>h.id===store.user.heir):HEIRS;   // من يرى حسابه فقط: سطره هو
+  const hShare=h=>(+((a.bld||{}).close)||0)*W.bld[h.id]+(+((a.farm||{}).close)||0)*W.farm[h.id]+ra.adj.bld[h.id]+ra.adj.farm[h.id],hGot=h=>+((c.heirs||{})[h.id])||0;
+  const heirsRows=HL.map(h=>[h.full||h.n,fmt(hGot(h)),fmt(hShare(h))]);
   exportPdf({title:'حزمة إقفال سنة '+c.year+(c.trial?' (تجريبي)':''),sub:'حتى '+dShort(c.date),
     cards:[['رصيد الإقفال',fmt(tot),'#16244F'],['البناية',fmt((a.bld||{}).close),'#B08A44'],['المزارع',fmt((a.farm||{}).close),G]],
     sections:[{title:'ملخص الحسابين',cols:[{h:'الحساب',w:11},{h:'أول السنة',w:13,al:'l'},{h:'الإيداعات',w:13,al:'l'},{h:'المصروفات',w:13,al:'l'},{h:'التوزيعات',w:12,al:'l'},{h:'رصيد الإقفال',w:14,al:'l'},{h:'رصيد البنك',w:13,al:'l'},{h:'الفرق',w:11,al:'l'}],
       rows,foot:['المجموع',fmt(sum('open')),fmt(sum('dep')),fmt(sum('exp')),fmt(sum('dist')),fmt(tot),'','']},
      {title:'الورثة',cols:[{h:'الوريث',w:46},{h:'المستلم في '+c.year,w:27,al:'l'},{h:'نصيبه من رصيد الإقفال',w:27,al:'l'}],rows:heirsRows,
-      foot:['المجموع',fmt(Object.values(c.heirs||{}).reduce((s,v)=>s+v,0)),fmt(tot)]}],
+      foot:['المجموع',fmt(HL.reduce((s,h)=>s+hGot(h),0)),fmt(ownOnly()?HL.reduce((s,h)=>s+hShare(h),0):tot)]}],
     note:(c.trial?'هذا إقفال تجريبي للمراجعة، ولا يقفل الحركات. ':'بعد هذا الإقفال أصبحت الحركات حتى '+dShort(c.date)+' للعرض فقط، ورصيد الإقفال هو رصيد بداية الفترة الجديدة. ')+
       (c.byName?'أعدّه: '+c.byName+'. ':'')+(c.approvedBy?'اعتمده: '+c.approvedBy+(c.approvedAt?' بتاريخ '+dShort(new Date(c.approvedAt).toISOString()):'')+'. ':'')+(c.note?'ملحوظة: '+c.note:'')},
     pdfName('إقفال '+c.year+(c.trial?' تجريبي':'')+' - '+c.date));
@@ -6690,6 +6708,9 @@ function closeNewsPopup(){const b=document.querySelector('.modal-bg.newsbg');if(
    كل جهاز لحاله: بعد الدخول بالرقم السري مرة، التطبيق يفتح بالبصمة. البصمة نفسها ما تطلع من الجوال أبداً. */
 const BIO_KEY='wareeth-bio',BIO_ASKED='wareeth-bio-asked',BIO_RELOCK=15*60000;
 const BIO={on:false,id:'',who:'',avail:null,locked:false,hiddenAt:0,fails:0};
+/* أمان: علامة «سُئل عن البصمة» تُحفظ باسم الحساب لا بأثر من الرقم السري، والقيمة القديمة المشتقة من الرقم تُحذف */
+const bioAskKey=()=>'v2:'+(store.role||'')+':'+((store.user&&store.user.id)||'');
+try{const a=localStorage.getItem(BIO_ASKED);if(a&&a.indexOf('v2:')!==0)localStorage.removeItem(BIO_ASKED);}catch(e){}
 const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
 function pinTag(){let h=7;const s=(auth.url||'')+'|'+(auth.pin||'');for(let i=0;i<s.length;i++)h=(h*131+s.charCodeAt(i))>>>0;return h.toString(36);}
@@ -6782,11 +6803,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.i
 function bioLogout(){
   bioClear();BIO.locked=false;const el=document.getElementById('biolock');if(el){el.hidden=true;el.innerHTML='';}
   document.documentElement.classList.remove('bio-locked');
-  NEWS.key='';NEWS.base=null;auth.pin='';saveAuth();clearCache();
+  NEWS.key='';NEWS.base=null;NEWS.mine=new Set();auth.pin='';saveAuth();clearCache();wipeLocal();
   Object.assign(store,{mode:'login',canWrite:false,isAgent:false,role:null,ver:0,user:null,users:null});
   state.txs=[];state.reqs=[];state.form=null;state.loginErr='';state.stack=[{v:'home'}];render();
 }
-/* يرجع يقفل لو التطبيق بقى بالخلفية أكثر من 5 دقايق */
+/* يرجع يقفل لو التطبيق بقى بالخلفية أكثر من 15 دقيقة */
 document.addEventListener('visibilitychange',()=>{
   if(!BIO.on)return;
   if(document.visibilityState==='hidden'){BIO.hiddenAt=Date.now();}
@@ -6795,10 +6816,10 @@ document.addEventListener('visibilitychange',()=>{
 /* بعد الدخول بالرقم السري: نعرض تفعيل البصمة مرة وحدة على الجهاز */
 async function bioOffer(){
   if(BIO.on||store.mode!=='api')return;
-  try{if(localStorage.getItem(BIO_ASKED)===pinTag())return;}catch(e){}
+  try{if(localStorage.getItem(BIO_ASKED)===bioAskKey())return;}catch(e){}
   if(!await bioAvailable())return;
   if(document.querySelector('.modal-bg')){setTimeout(bioOffer,2500);return;}
-  try{localStorage.setItem(BIO_ASKED,pinTag());}catch(e){}
+  try{localStorage.setItem(BIO_ASKED,bioAskKey());}catch(e){}
   const bg=document.createElement('div');bg.className='modal-bg biobg';
   bg.innerHTML=`<div class="modal newsmodal bio-offer" role="dialog" aria-modal="true" aria-labelledby="boT">
     <div class="bo-ic">${I.faceid}</div>
@@ -6814,7 +6835,7 @@ function bioSettings(){
   if(BIO.avail===false)return '';
   if(BIO.avail==null){bioAvailable().then(v=>{if(v&&cur().v==='settings')render();});return '';}
   return `<h3 class="sec">الأمان</h3>
-  <div class="card"><button class="toggle" role="switch" aria-checked="${BIO.on}" data-act="bio-toggle"><span>الدخول ببصمة الوجه أو الإصبع<small>${BIO.on?'مفعّل على هذا الجهاز. يطلب التطبيق البصمة عند فتحه، وبعد 5 دقائق في الخلفية.':'يُفتح التطبيق بالبصمة بدلاً من الرقم السري، على هذا الجهاز فقط.'}</small></span><span class="sw"></span></button></div>`;
+  <div class="card"><button class="toggle" role="switch" aria-checked="${BIO.on}" data-act="bio-toggle"><span>الدخول ببصمة الوجه أو الإصبع<small>${BIO.on?'مفعّل على هذا الجهاز. يطلب التطبيق البصمة عند فتحه، وبعد 15 دقيقة في الخلفية.':'يُفتح التطبيق بالبصمة بدلاً من الرقم السري، على هذا الجهاز فقط.'}</small></span><span class="sw"></span></button></div>`;
 }
 
 /* ===== تسجيل النقرات والعمليات (لصفحة النشاط) ===== */
@@ -7127,7 +7148,9 @@ const txCells=t=>[dShort(t.date),(ACCTS[t.acct]?ACCTS[t.acct].short:'')+(t.hist&
 /* ===== الرفع والتصدير ===== */
 async function saveCsv(name,rows){
   if(!downloadsApi)return;
-  const csv='\uFEFF'+rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  // أمان: نص يبدأ بـ = + - @ يفتحه Excel كمعادلة، فنسبقه بعلامة ' (والأرقام تبقى كما هي)
+  const safe=c=>{const s=String(c??'');return /^[=+\-@\t\r]/.test(s)&&!/^[+\-]?\d[\d,]*(\.\d+)?$/.test(s)?"'"+s:s;};
+  const csv='\uFEFF'+rows.map(r=>r.map(c=>'"'+safe(c).replace(/"/g,'""')+'"').join(',')).join('\r\n');
   try{await downloadsApi.save({filename:name,data:csv});}catch(x){if(x&&x.code==='unavailable'){downloadsApi=null;render();}}
 }
 
@@ -7330,7 +7353,7 @@ async function fileB64(f){const u8=new Uint8Array(await f.arrayBuffer());let s='
 const MRZ_WL='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<';
 async function ocrEng(img,wl,prog){
   await loadScript(TESS);if(prog)ocrProg=prog;
-  if(!ocrEng.w)ocrEng.w=Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')ocrProg('قراءة النص '+Math.round((m.progress||0)*100)+'%');else ocrProg('تجهيز أداة القراءة…');}});
+  if(!ocrEng.w)ocrEng.w=Tesseract.createWorker('eng',1,{...TESS_OPT,logger:m=>{if(m.status==='recognizing text')ocrProg('قراءة النص '+Math.round((m.progress||0)*100)+'%');else ocrProg('تجهيز أداة القراءة…');}});
   const w=await ocrEng.w;
   await w.setParameters({tessedit_char_whitelist:wl||'',tessedit_pageseg_mode:wl?'6':'3'});
   const {data}=await w.recognize(img);
@@ -7343,7 +7366,7 @@ function cvPrep(c,minW){const k=Math.min(3,Math.max(1,(minW||2000)/c.width)),o=d
    o.max: أكثر عدد صفحات، o.ocr: كم صفحة نقرأها بدقة عالية، o.imgs: نحتاج صور كل الصفحات للحفظ */
 const DOC_MAXP=t=>t==='family'?20:6;
 async function pdfDoc(u8,prog,o){
-  o=o||{};await loadScript(PDFJS);const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=await pdfWorkerSrc();
+  o=o||{};await loadScript(PDFJS);const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=PDFJS_W;
   const doc=await L.getDocument({data:u8.slice(),isEvalSupported:false}).promise,lines=[],cvs=[],imgs=[];
   const N=Math.min(doc.numPages,o.max||4),ocrN=o.ocr==null?N:o.ocr;
   const draw=async(pg,maxSide)=>{const v1=pg.getViewport({scale:1}),sc=Math.min(5,maxSide/Math.max(v1.width,v1.height)),vp=pg.getViewport({scale:sc}),cv=document.createElement('canvas');
@@ -7582,12 +7605,12 @@ async function docView(id){
 async function pagesView(pages,nm,done){
   const imgs=[],blobs=[];
   try{for(const p of pages||[]){
-      const bin=atob(p.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);blobs.push(new Blob([u8],{type:p.mime}));
-      if(p.mime==='application/pdf'){await loadScript(PDFJS);const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=await pdfWorkerSrc();
+      const bin=atob(p.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const mime=safeMime(p.mime);blobs.push(new Blob([u8],{type:mime}));
+      if(mime==='application/pdf'){await loadScript(PDFJS);const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=PDFJS_W;
         const doc=await L.getDocument({data:u8,isEvalSupported:false}).promise;
         for(let k=1;k<=Math.min(doc.numPages,30);k++){const pg=await doc.getPage(k),vp=pg.getViewport({scale:doc.numPages>6?1.5:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
           await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;imgs.push(cv.toDataURL('image/jpeg',.88));}}
-      else imgs.push('data:'+p.mime+';base64,'+p.data);}}
+      else imgs.push('data:'+mime+';base64,'+p.data);}}
   catch(e){done();toast('تعذّر عرض الملف.');return;}
   done();
   const bg=document.createElement('div');bg.className='modal-bg docviewbg';
@@ -7691,7 +7714,7 @@ async function certAsset(kind){
   if(!(store.certCfg||{})[kind])return null;
   if(CERT_ASSET[kind]!==undefined)return CERT_ASSET[kind];
   try{const r=await api('cert-asset',{kind});if(!r.data){CERT_ASSET[kind]=null;return null;}
-    CERT_ASSET[kind]=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src='data:'+(r.mime||'image/png')+';base64,'+r.data;});}
+    CERT_ASSET[kind]=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src='data:'+(/^image\/(png|jpeg)$/.test(r.mime)?r.mime:'image/png')+';base64,'+r.data;});}
   catch(e){CERT_ASSET[kind]=null;}
   return CERT_ASSET[kind];
 }
@@ -8096,7 +8119,7 @@ document.addEventListener('click',async e=>{
   if(d.me!==undefined){setMe(d.me);render();scrollTop0();const sel=document.querySelector('.chip[aria-pressed="true"]');if(sel)sel.scrollIntoView({inline:'center',block:'nearest'});return;}
   if(d.act==='login'){
     const u=document.getElementById('lUrl'),p=document.getElementById('lPin'),er=document.getElementById('lErr');
-    if(u){const v=u.value.trim();if(!API_RE.test(v)){er.textContent='يجب أن يكون الرابط رابط نشر Google Apps Script وأن ينتهي بـ /exec';return;}auth.url=v;auth.custom=true;}
+    auth.url=DEFAULT_API;auth.custom=false;   // الرابط المدمج فقط
     auth.pin=(p&&p.value||'').trim();if(!auth.pin){er.textContent='اكتب الرقم السري.';return;}
     b.disabled=true;auth.viaId=false;await enterApp(b);
     return;
@@ -8121,7 +8144,7 @@ document.addEventListener('click',async e=>{
     NEWS.key='';NEWS.base=null;NEWS.mine=new Set();
     if(keepBio){BIO.on=false;BIO.locked=false;}else bioClear();
     if(/^tk_/.test(auth.pin||'')&&!keepBio)api_('id-out',{}).catch(()=>{});
-    auth.pin='';auth.viaId=false;saveAuth();clearCache();TRACK.last='';
+    auth.pin='';auth.viaId=false;saveAuth();clearCache();if(!keepBio)wipeLocal();TRACK.last='';
     Object.assign(store,{mode:'login',canWrite:false,isAgent:false,role:null,ver:0,repaired:false,user:null,users:null});
     state.txs=[];state.reqs=[];state.form=null;state.loginErr='';state.stack=[{v:'home'}];notif.cfg=null;
     render();scrollTop0();toast('تم تسجيل الخروج');return;
